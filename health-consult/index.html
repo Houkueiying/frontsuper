@@ -88,40 +88,9 @@
             <!-- 諮詢科別 (支援關鍵字自動過濾) -->
             <div class="relative">
                 <label class="block text-sm font-bold text-slate-700 mb-2"><i class="fa-solid fa-hospital-user mr-2"></i>諮詢科別 <span class="text-rose-500">*</span></label>
-                <input type="text" id="dept" placeholder="點擊選擇或輸入關鍵字搜尋 (例如: 內科)..." required class="w-full border border-slate-300 rounded-xl p-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition bg-slate-50 cursor-text" onfocus="window.openDeptMenu()" oninput="window.filterDept()">
+                <input type="text" id="dept" placeholder="點擊選擇，或輸入代碼 / 關鍵字搜尋 (例如: 22、內科)..." required class="w-full border border-slate-300 rounded-xl p-3 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition bg-slate-50 cursor-text" onfocus="window.openDeptMenu()" oninput="window.filterDept()">
                 <div id="dept-menu" class="hidden absolute w-full mt-1 p-2 bg-white border border-slate-200 rounded-xl shadow-xl h-60 overflow-y-auto grid grid-cols-2 gap-1 custom-scrollbar z-20">
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('神經內科')">神經內科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('家庭醫學科')">家庭醫學科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('心臟內科')">心臟內科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('胸腔內科')">胸腔內科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('腎臟內科')">腎臟內科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('消化醫學中心')">消化醫學中心</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('風濕免疫科')">風濕免疫科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('新陳代謝科')">新陳代謝科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('感染內科')">感染內科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('血液腫瘤科')">血液腫瘤科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('神經外科')">神經外科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('胸腔外科')">胸腔外科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('一般外科')">一般外科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('大腸直腸外科')">大腸直腸外科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('泌尿科')">泌尿科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('整形外科')">整形外科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('骨科')">骨科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('婦產科')">婦產科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('小兒科')">小兒科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('眼科')">眼科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('耳鼻喉科')">耳鼻喉科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('復健科')">復健科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('身心內科')">身心內科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('皮膚科')">皮膚科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('中醫')">中醫</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('心臟血管外科')">心臟血管外科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('職業醫學')">職業醫學</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('牙科')">牙科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('核醫科')">核醫科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('放腫科')">放腫科</button>
-                    <button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition" onclick="window.selectDept('其他')">其他</button>
-                </div>
+</div>
             </div>
 
             <!-- 諮詢內容 / 原因 -->
@@ -278,19 +247,37 @@
                         <h3 class="font-bold text-slate-800 flex items-center"><i class="fa-solid fa-file-arrow-up text-teal-500 mr-2"></i>匯入資料</h3>
                         <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-500 text-xs font-bold flex items-center justify-center cursor-help" title="衛教清單：選擇「糖尿暨DKD衛教師衛教清單」Excel。系統只保留日期、收案類別、衛教狀態與衛教師姓名；同月份的舊資料會被新檔案取代。&#10;其他報表（整合照護、健康諮詢、催汗儀、眼底攝影、身體組成）：各自依來源取代舊資料，不會影響其他來源。">?</span>
                     </div>
-                    <div class="flex flex-wrap gap-3">
-                    <input type="file" id="edu-file-input" accept=".xls,.xlsx" class="hidden" onchange="window.importEduFile(event)">
-                    <button onclick="document.getElementById('edu-file-input').click()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap"><i class="fa-solid fa-upload mr-2"></i>選擇檔案並匯入</button>
-                    <input type="file" id="monthly-file-input" accept=".xlsx" class="hidden" onchange="window.importMonthlyFile(event)">
-                    <button onclick="document.getElementById('monthly-file-input').click()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap"><i class="fa-solid fa-table mr-2"></i>匯入整合照護服務報表</button>
-                    <input type="file" id="health-svc-file-input" accept=".xlsx" class="hidden" onchange="window.importHealthSvcFile(event)">
-                    <button onclick="document.getElementById('health-svc-file-input').click()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap"><i class="fa-solid fa-notes-medical mr-2"></i>匯入健康諮詢服務量</button>
-                    <input type="file" id="sweat-file-input" accept=".xls,.xlsx" class="hidden" onchange="window.importSweatFile(event)">
-                    <button onclick="document.getElementById('sweat-file-input').click()" class="bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap"><i class="fa-solid fa-temperature-high mr-2"></i>匯入催汗儀報表</button>
-                    <input type="file" id="eye-file-input" accept=".xls,.xlsx" class="hidden" onchange="window.importEyeFile(event)">
-                    <button onclick="document.getElementById('eye-file-input').click()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap"><i class="fa-solid fa-eye mr-2"></i>匯入眼底攝影報表</button>
-                    <input type="file" id="body-file-input" accept=".xls,.xlsx" class="hidden" onchange="window.importBodyFile(event)">
-                    <button onclick="document.getElementById('body-file-input').click()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap"><i class="fa-solid fa-person mr-2"></i>匯入身體組成報表</button>
+                    <div class="flex flex-wrap gap-x-3 gap-y-4">
+                    <div class="flex flex-col">
+                        <input type="file" id="edu-file-input" accept=".xls,.xlsx" class="hidden" onchange="window.importEduFile(event)">
+                        <button onclick="document.getElementById('edu-file-input').click()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap w-full"><i class="fa-solid fa-upload mr-2"></i>選擇檔案並匯入</button>
+                        <p id="meta-edu" class="text-xs text-slate-500 mt-1.5 leading-5 pl-1">尚未匯入</p>
+                    </div>
+                    <div class="flex flex-col">
+                        <input type="file" id="monthly-file-input" accept=".xlsx" class="hidden" onchange="window.importMonthlyFile(event)">
+                        <button onclick="document.getElementById('monthly-file-input').click()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap w-full"><i class="fa-solid fa-table mr-2"></i>匯入整合照護服務報表</button>
+                        <p id="meta-monthly" class="text-xs text-slate-500 mt-1.5 leading-5 pl-1">尚未匯入</p>
+                    </div>
+                    <div class="flex flex-col">
+                        <input type="file" id="health-svc-file-input" accept=".xlsx" class="hidden" onchange="window.importHealthSvcFile(event)">
+                        <button onclick="document.getElementById('health-svc-file-input').click()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap w-full"><i class="fa-solid fa-notes-medical mr-2"></i>匯入健康諮詢服務量</button>
+                        <p id="meta-hs" class="text-xs text-slate-500 mt-1.5 leading-5 pl-1">尚未匯入</p>
+                    </div>
+                    <div class="flex flex-col">
+                        <input type="file" id="sweat-file-input" accept=".xls,.xlsx" class="hidden" onchange="window.importSweatFile(event)">
+                        <button onclick="document.getElementById('sweat-file-input').click()" class="bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap w-full"><i class="fa-solid fa-temperature-high mr-2"></i>匯入催汗儀報表</button>
+                        <p id="meta-sweat" class="text-xs text-slate-500 mt-1.5 leading-5 pl-1">尚未匯入</p>
+                    </div>
+                    <div class="flex flex-col">
+                        <input type="file" id="eye-file-input" accept=".xls,.xlsx" class="hidden" onchange="window.importEyeFile(event)">
+                        <button onclick="document.getElementById('eye-file-input').click()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap w-full"><i class="fa-solid fa-eye mr-2"></i>匯入眼底攝影報表</button>
+                        <p id="meta-eye" class="text-xs text-slate-500 mt-1.5 leading-5 pl-1">尚未匯入</p>
+                    </div>
+                    <div class="flex flex-col">
+                        <input type="file" id="body-file-input" accept=".xls,.xlsx" class="hidden" onchange="window.importBodyFile(event)">
+                        <button onclick="document.getElementById('body-file-input').click()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap w-full"><i class="fa-solid fa-person mr-2"></i>匯入身體組成報表</button>
+                        <p id="meta-body" class="text-xs text-slate-500 mt-1.5 leading-5 pl-1">尚未匯入</p>
+                    </div>
                     </div>
                 </div>
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
@@ -575,6 +562,28 @@
         const isUnsynced = (r) => r && r.id && String(r.id).startsWith('local_');
         const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+        // 諮詢科別代碼：08 家庭醫學科、22 腎臟內科、29 新陳代謝科為指定代碼，其餘為自訂編號
+        // 資料庫仍只存科別名稱（舊資料與月報表對照不受影響），畫面上才加上代碼
+        const DEPT_CODES = {
+            '神經內科': '01', '心臟內科': '02', '胸腔內科': '03', '消化醫學中心': '04', '風濕免疫科': '05',
+            '感染內科': '06', '血液腫瘤科': '07', '家庭醫學科': '08', '神經外科': '09', '胸腔外科': '10',
+            '一般外科': '11', '大腸直腸外科': '12', '泌尿科': '13', '整形外科': '14', '骨科': '15',
+            '婦產科': '16', '小兒科': '17', '眼科': '18', '耳鼻喉科': '19', '復健科': '20',
+            '身心內科': '21', '腎臟內科': '22', '皮膚科': '23', '中醫': '24', '心臟血管外科': '25',
+            '職業醫學': '26', '牙科': '27', '核醫科': '28', '新陳代謝科': '29', '放腫科': '30', '其他': '99'
+        };
+        const DEPT_LIST = Object.entries(DEPT_CODES).sort((a, b) => a[1].localeCompare(b[1])).map(([name]) => name);
+        const deptLabel = (name) => DEPT_CODES[name] ? `${DEPT_CODES[name]} ${name}` : (name || '');
+        // 輸入框的內容轉回科別名稱：「08 家庭醫學科」→「家庭醫學科」，只打「22」→「腎臟內科」
+        const normalizeDept = (v) => {
+            const t = String(v || '').trim();
+            if (/^\d+$/.test(t)) { const hit = DEPT_LIST.find(n => Number(DEPT_CODES[n]) === Number(t)); if (hit) return hit; }
+            return t.replace(/^\d+\s+/, '');
+        };
+        document.getElementById('dept-menu').innerHTML = DEPT_LIST.map(n =>
+            `<button type="button" class="dept-btn p-2 text-sm text-left rounded-lg hover:bg-teal-50 hover:text-teal-700 transition${DEPT_CODES[n] === '99' ? ' font-bold' : ''}" data-label="${deptLabel(n)}" onclick="window.selectDept('${n}')"><span class="inline-block w-7 text-slate-400 tabular-nums">${DEPT_CODES[n]}</span>${n}</button>`
+        ).join('');
+
         // 本機備援機制 (LocalStorage)
         window.saveToLocalFallback = () => localStorage.setItem('health_records_local', JSON.stringify(window.recordsState));
         window.saveToLocalOnly = (record) => {
@@ -597,10 +606,10 @@
         window.filterDept = () => {
             const kw = document.getElementById('dept').value.trim().toLowerCase();
             document.querySelectorAll('.dept-btn').forEach(btn => {
-                btn.style.display = btn.innerText.toLowerCase().includes(kw) ? 'block' : 'none';
+                btn.style.display = (btn.dataset.label || btn.innerText).toLowerCase().includes(kw) ? 'block' : 'none';
             });
         };
-        window.selectDept = (n) => { document.getElementById('dept').value = n; document.getElementById('dept-menu').classList.add('hidden'); };
+        window.selectDept = (n) => { document.getElementById('dept').value = deptLabel(n); document.getElementById('dept-menu').classList.add('hidden'); };
         window.toggleCustomDuration = (s) => document.getElementById('custom-duration-container').style.display = s ? 'block' : 'none';
         
         // 點擊空白處關閉科別選單
@@ -625,7 +634,7 @@
 
         // 新增資料 (包含雲端與本機備援)
         window.handleFormSubmit = async () => {
-            const dept = document.getElementById('dept').value.trim();
+            const dept = normalizeDept(document.getElementById('dept').value);
             if(!dept) { alert('請填寫或選擇諮詢科別！'); return false; }
 
             const durationType = document.querySelector('input[name="duration"]:checked')?.value;
@@ -747,7 +756,7 @@
             document.getElementById('kpi-total').innerText = d.length;
             const dC = {}, rC = {};
             d.forEach(r => { if(r.dept) dC[r.dept] = (dC[r.dept]||0)+1; if(r.reason) rC[r.reason] = (rC[r.reason]||0)+1; });
-            document.getElementById('kpi-top-dept').innerText = Object.keys(dC).sort((a,b)=>dC[b]-dC[a])[0] || '-';
+            document.getElementById('kpi-top-dept').innerText = deptLabel(Object.keys(dC).sort((a,b)=>dC[b]-dC[a])[0]) || '-';
             document.getElementById('kpi-top-reason').innerText = Object.keys(rC).sort((a,b)=>rC[b]-rC[a])[0] || '-';
 
             // 繪製圖表
@@ -757,7 +766,7 @@
             Chart.defaults.plugins.datalabels = { formatter: v => v || '', color: '#0f172a', font: { weight: 'bold', size: 11 } };
             const hC = Array(24).fill(0); d.forEach(r => { if(r.datetime) { const hr = new Date(r.datetime).getHours(); if(!isNaN(hr)) hC[hr]++; }});
             cChart('chart-daily-curve', 'line', { labels: Array.from({length:24}, (_,i)=>`${i}:00`), datasets: [{ data: hC, borderColor: '#14b8a6', backgroundColor: 'rgba(20,184,166,0.1)', fill: true, tension: 0.4 }] }, { plugins: { legend: { display: false } }});
-            cChart('chart-dept-pie', 'doughnut', { labels: Object.keys(dC), datasets: [{ data: Object.values(dC), backgroundColor: ['#14b8a6','#3b82f6','#8b5cf6','#ec4899','#f59e0b','#64748b'] }] }, { plugins: { legend: { position: 'right' } }});
+            cChart('chart-dept-pie', 'doughnut', { labels: Object.keys(dC).map(deptLabel), datasets: [{ data: Object.values(dC), backgroundColor: ['#14b8a6','#3b82f6','#8b5cf6','#ec4899','#f59e0b','#64748b'] }] }, { plugins: { legend: { position: 'right' } }});
             const sR = Object.entries(rC).sort((a,b)=>b[1]-a[1]).slice(0,7);
             cChart('chart-reason-bar', 'bar', { labels: sR.map(i=>i[0]), datasets: [{ data: sR.map(i=>i[1]), backgroundColor: '#10b981', borderRadius: 4 }] }, { plugins: { legend: { display: false } }});
             const pC = Object.fromEntries([...CONSULTANTS, '無'].map(n => [n, 0]));
@@ -774,7 +783,7 @@
                     window.recordsState.forEach((r,i) => {
                         const dt = new Date(r.datetime); const tStr = `${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
                         const tr = document.createElement('tr'); tr.className = "hover:bg-slate-50 cursor-pointer"; tr.onclick = () => window.showDetail(i);
-                        tr.innerHTML = `<td class="px-4 py-3">${tStr}</td><td class="px-4 py-3 font-medium">${r.consultant||'-'}</td><td class="px-4 py-3"><span class="px-2 py-1 rounded text-xs ${r.gender==='男'?'bg-blue-50 text-blue-600':'bg-rose-50 text-rose-600'}">${r.gender||'-'}</span></td><td class="px-4 py-3 text-xs">${r.source||'-'}</td><td class="px-4 py-3"><span class="px-2 py-1 bg-slate-100 rounded-md">${r.dept||'-'}</span></td><td class="px-4 py-3 font-medium text-teal-600">${r.reason||'-'}</td><td class="px-4 py-3">${r.duration?`<span class="bg-teal-50 text-teal-700 px-2 py-0.5 rounded text-xs">${r.duration}分</span>`:'-'}</td><td class="px-4 py-3 text-right"><button onclick="event.stopPropagation(); window.showDetail(${i})" class="px-2 py-1 bg-blue-50 text-blue-600 rounded text-xs mr-1">詳情</button><button onclick="window.openDeleteModal('${r.id}', event)" class="px-2 py-1 bg-rose-50 text-rose-600 rounded text-xs">刪除</button></td>`;
+                        tr.innerHTML = `<td class="px-4 py-3">${tStr}</td><td class="px-4 py-3 font-medium">${r.consultant||'-'}</td><td class="px-4 py-3"><span class="px-2 py-1 rounded text-xs ${r.gender==='男'?'bg-blue-50 text-blue-600':'bg-rose-50 text-rose-600'}">${r.gender||'-'}</span></td><td class="px-4 py-3 text-xs">${r.source||'-'}</td><td class="px-4 py-3"><span class="px-2 py-1 bg-slate-100 rounded-md">${esc(deptLabel(r.dept))||'-'}</span></td><td class="px-4 py-3 font-medium text-teal-600">${r.reason||'-'}</td><td class="px-4 py-3">${r.duration?`<span class="bg-teal-50 text-teal-700 px-2 py-0.5 rounded text-xs">${r.duration}分</span>`:'-'}</td><td class="px-4 py-3 text-right"><button onclick="event.stopPropagation(); window.showDetail(${i})" class="px-2 py-1 bg-blue-50 text-blue-600 rounded text-xs mr-1">詳情</button><button onclick="window.openDeleteModal('${r.id}', event)" class="px-2 py-1 bg-rose-50 text-rose-600 rounded text-xs">刪除</button></td>`;
                         tb.appendChild(tr);
                     });
                 }
@@ -793,7 +802,7 @@
         window.showDetail = (idx) => {
             const r = window.recordsState[idx]; if(!r) return;
             currentDetailId = r.id; setDetailEditing(false);
-            document.getElementById('detail-content').innerHTML = `<div class="grid grid-cols-2 gap-y-3 border-b border-slate-100 pb-4 mb-4"><div><p class="text-slate-400 text-xs mb-1">記錄時間</p><p class="font-bold">${new Date(r.datetime).toLocaleString('zh-TW')}</p></div><div><p class="text-slate-400 text-xs mb-1">記錄人員</p><p class="font-bold">${r.consultant||'-'}</p></div><div><p class="text-slate-400 text-xs mb-1">個案性別</p><p class="font-bold">${r.gender||'-'}</p></div><div><p class="text-slate-400 text-xs mb-1">個案來源</p><p class="font-bold">${r.source||'-'}</p></div></div><div class="bg-slate-50 p-3 rounded-lg grid grid-cols-2 gap-y-3 mb-4"><div><p class="text-slate-400 text-xs mb-1">諮詢科別</p><p class="font-bold text-teal-700">${r.dept||'-'}</p></div><div><p class="text-slate-400 text-xs mb-1">諮詢內容</p><p class="font-bold text-teal-700">${r.reason||'-'}</p></div><div><p class="text-slate-400 text-xs mb-1">諮詢歷時</p><p class="font-bold">${r.duration?r.duration+' 分鐘':'-'}</p></div></div><div><p class="text-slate-400 text-xs mb-1">備註說明</p><div class="bg-slate-50 p-3 rounded-lg min-h-[60px] whitespace-pre-wrap">${r.memo||'無'}</div></div>`;
+            document.getElementById('detail-content').innerHTML = `<div class="grid grid-cols-2 gap-y-3 border-b border-slate-100 pb-4 mb-4"><div><p class="text-slate-400 text-xs mb-1">記錄時間</p><p class="font-bold">${new Date(r.datetime).toLocaleString('zh-TW')}</p></div><div><p class="text-slate-400 text-xs mb-1">記錄人員</p><p class="font-bold">${r.consultant||'-'}</p></div><div><p class="text-slate-400 text-xs mb-1">個案性別</p><p class="font-bold">${r.gender||'-'}</p></div><div><p class="text-slate-400 text-xs mb-1">個案來源</p><p class="font-bold">${r.source||'-'}</p></div></div><div class="bg-slate-50 p-3 rounded-lg grid grid-cols-2 gap-y-3 mb-4"><div><p class="text-slate-400 text-xs mb-1">諮詢科別</p><p class="font-bold text-teal-700">${esc(deptLabel(r.dept))||'-'}</p></div><div><p class="text-slate-400 text-xs mb-1">諮詢內容</p><p class="font-bold text-teal-700">${r.reason||'-'}</p></div><div><p class="text-slate-400 text-xs mb-1">諮詢歷時</p><p class="font-bold">${r.duration?r.duration+' 分鐘':'-'}</p></div></div><div><p class="text-slate-400 text-xs mb-1">備註說明</p><div class="bg-slate-50 p-3 rounded-lg min-h-[60px] whitespace-pre-wrap">${r.memo||'無'}</div></div>`;
             document.getElementById('detail-modal').classList.remove('hidden'); setTimeout(() => { document.getElementById('detail-modal-content').classList.replace('scale-95','scale-100'); document.getElementById('detail-modal-content').classList.replace('opacity-0','opacity-100'); }, 10);
         };
         // 編輯單筆紀錄：把詳情內容換成可修改的欄位
@@ -801,7 +810,7 @@
             const r = window.recordsState.find(x => x.id === currentDetailId); if (!r) return;
             const radioValues = (name) => [...document.querySelectorAll(`input[name="${name}"]`)].map(i => i.value);
             const opts = (list, cur, labelFor = v => v) => { const all = list.includes(cur) ? list : [cur, ...list]; return all.map(v => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(labelFor(v))}</option>`).join(''); };
-            const depts = [...document.querySelectorAll('.dept-btn')].map(b => b.innerText.trim());
+            const depts = DEPT_LIST.map(deptLabel);
             const dt = new Date(r.datetime); const pad = n => String(n).padStart(2, '0');
             const dtVal = isNaN(dt) ? '' : `${localDate(dt)}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
             const field = 'w-full border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-teal-500 outline-none bg-white';
@@ -813,7 +822,7 @@
                     <div>${label('個案性別')}<select id="edit-gender" class="${field}">${opts(['男', '女'], r.gender || '女')}</select></div>
                     <div>${label('個案來源')}<select id="edit-source" class="${field}">${opts(radioValues('source'), r.source || '電話')}</select></div>
                     <div>${label('諮詢歷時 (分鐘)')}<input type="number" min="0" id="edit-duration" value="${esc(r.duration)}" class="${field}"></div>
-                    <div>${label('諮詢科別')}<input type="text" id="edit-dept" list="edit-dept-list" value="${esc(r.dept)}" class="${field}"><datalist id="edit-dept-list">${depts.map(d => `<option value="${esc(d)}">`).join('')}</datalist></div>
+                    <div>${label('諮詢科別')}<input type="text" id="edit-dept" list="edit-dept-list" value="${esc(deptLabel(r.dept))}" class="${field}"><datalist id="edit-dept-list">${depts.map(d => `<option value="${esc(d)}">`).join('')}</datalist></div>
                     <div>${label('諮詢內容')}<select id="edit-reason" class="${field}">${opts(radioValues('reason'), r.reason || '其他')}</select></div>
                     <div class="col-span-2">${label('備註說明')}<textarea id="edit-memo" rows="3" class="${field} resize-none">${esc(r.memo)}</textarea></div>
                 </div>`;
@@ -826,7 +835,7 @@
         window.saveDetailEdit = async () => {
             const id = currentDetailId; const r = window.recordsState.find(x => x.id === id);
             if (!r) { alert('找不到這筆紀錄，可能已被其他人刪除。'); window.closeDetail(); return; }
-            const dept = document.getElementById('edit-dept').value.trim();
+            const dept = normalizeDept(document.getElementById('edit-dept').value);
             if (!dept) { alert('請填寫諮詢科別！'); return; }
             const dt = new Date(document.getElementById('edit-datetime').value);
             if (isNaN(dt)) { alert('請填寫正確的記錄時間！'); return; }
@@ -1308,6 +1317,7 @@
         window.resetEduFilter = () => { document.getElementById('edu-start-date').value = ''; document.getElementById('edu-end-date').value = ''; window.renderEdu(); };
 
         window.renderEdu = () => {
+            window.renderImportMeta();
             const monthSel = document.getElementById('report-month');
             const allMonths = [...new Set([...(window.eduRecords || []).map(r => r.month), ...window.monthlySummary.map(s => s.month), ...healthPersonalItems().map(s => s.month)])].sort();
             const keep = monthSel.value;
@@ -1338,6 +1348,32 @@
             }, { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }, plugins: { legend: { position: 'bottom' } } });
         };
 
+        // 匯入資料區：每個報表顯示資料涵蓋的月份與最後匯入時間
+        const rocMonth = (m) => { const [y, mo] = m.split('-').map(Number); return `${y - 1911}年${mo}月`; };
+        const monthRange = (months) => {
+            if (!months.length) return '';
+            const a = months[0], b = months[months.length - 1];
+            if (a === b) return rocMonth(a);
+            return a.slice(0, 4) === b.slice(0, 4) ? `${rocMonth(a)}～${Number(b.slice(5))}月` : `${rocMonth(a)}～${rocMonth(b)}`;
+        };
+        const fmtImported = (t) => { const d = new Date(t); return `${d.getFullYear() - 1911}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+        window.renderImportMeta = () => {
+            const show = (id, items) => {
+                const el = document.getElementById(id); if (!el) return;
+                const months = [...new Set(items.map(x => x.month).filter(Boolean))].sort();
+                if (!months.length) { el.textContent = '尚未匯入'; return; }
+                const last = Math.max(0, ...items.map(x => x.importedAt || 0));
+                el.innerHTML = `資料月份：<b class="text-slate-700">${monthRange(months)}</b><br>更新時間：${last ? fmtImported(last) : '（舊資料，未記錄）'}`;
+            };
+            const bySource = (src) => (window.monthlySummary || []).filter(x => x.source === src);
+            show('meta-edu', window.eduRecords || []);
+            show('meta-monthly', bySource(MONTHLY_SOURCE));
+            show('meta-hs', bySource(HEALTH_SVC_SOURCE));
+            show('meta-sweat', bySource(SWEAT_SOURCE));
+            show('meta-eye', bySource(EYE_SOURCE));
+            show('meta-body', bySource(BODY_SOURCE));
+        };
+
         window.importEduFile = async (e) => {
             const file = e.target.files[0]; if (!file) return;
             if (!eduCol) { alert('目前沒有雲端連線，無法匯入。請先確認狀態列為綠色「專屬雲端即時同步中」。'); e.target.value = ''; return; }
@@ -1345,9 +1381,10 @@
             try {
                 const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
                 const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+                const importedAt = Date.now();
                 const recs = rows.map(r => {
                     const date = eduDateString(r['衛教日期']);
-                    return { date, month: date.slice(0, 7), category: String(r['收案類別'] || '').trim(), status: String(r['衛教狀態'] || '').trim(), staff: String(r['衛教師姓名'] || '').trim() };
+                    return { date, month: date.slice(0, 7), category: String(r['收案類別'] || '').trim(), status: String(r['衛教狀態'] || '').trim(), staff: String(r['衛教師姓名'] || '').trim(), importedAt };
                 }).filter(r => r.date && r.staff);
                 if (!recs.length) { alert('找不到可匯入的資料，請確認檔案是衛教清單。'); return; }
                 const months = [...new Set(recs.map(r => r.month))];
@@ -1385,7 +1422,7 @@
                 const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
                 const recs = rows
                     .filter(r => typeof r[0] === 'number' && r[0] >= 1 && r[0] <= 12 && typeof r[10] === 'number' && String(r[15]).trim())
-                    .map(r => ({ person: String(r[15]).trim(), month: `2026-${eduPad(r[0])}`, service: r[10], claim: (Number(r[8]) || 0) + (Number(r[9]) || 0), source: MONTHLY_SOURCE }));
+                    .map(r => ({ person: String(r[15]).trim(), month: `2026-${eduPad(r[0])}`, service: r[10], claim: (Number(r[8]) || 0) + (Number(r[9]) || 0), source: MONTHLY_SOURCE, importedAt: Date.now() }));
                 if (!recs.length) { alert('找不到可匯入的月份資料。'); return; }
                 const oldSnap = await getDocs(query(monthlyCol, where('source', '==', MONTHLY_SOURCE)));
                 const oldRefs = []; oldSnap.forEach(d => oldRefs.push(d.ref));
@@ -1455,7 +1492,7 @@
                 });
                 const recs = Object.entries(counts).map(([key, n]) => {
                     const [month, person] = key.split('|');
-                    return { person, month, service: n, claim: 0, source };
+                    return { person, month, service: n, claim: 0, source, importedAt: Date.now() };
                 });
                 if (!recs.length) { alert(`找不到可匯入的${name}資料。`); return; }
                 const oldSnap = await getDocs(query(monthlyCol, where('source', '==', source)));
@@ -1498,8 +1535,8 @@
                     if (!m || typeof r[2] !== 'number') return;
                     const month = `2026-${eduPad(m[1])}`;
                     const half = Math.floor(r[2] / 2);
-                    recs.push({ person: '侯貴孾', month, service: half, claim: 0, source: HEALTH_SVC_SOURCE });
-                    recs.push({ person: '潘湘樺', month, service: r[2] - half, claim: 0, source: HEALTH_SVC_SOURCE });
+                    recs.push({ person: '侯貴孾', month, service: half, claim: 0, source: HEALTH_SVC_SOURCE, importedAt: Date.now() });
+                    recs.push({ person: '潘湘樺', month, service: r[2] - half, claim: 0, source: HEALTH_SVC_SOURCE, importedAt: Date.now() });
                 });
                 if (!recs.length) { alert('找不到可匯入的健康諮詢月份資料。'); return; }
                 const oldSnap = await getDocs(query(monthlyCol, where('source', '==', HEALTH_SVC_SOURCE)));
