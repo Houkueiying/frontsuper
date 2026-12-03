@@ -216,7 +216,7 @@
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 flex-1 flex flex-col overflow-hidden relative">
                     <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/80">
                         <h3 class="font-bold text-slate-800"><i class="fa-solid fa-list-ol text-teal-500 mr-2"></i>最新紀錄一覽</h3>
-                        <div class="text-sm text-slate-500">共 <span id="list-total" class="font-bold text-teal-600">0</span> 筆</div>
+                        <div class="text-sm text-slate-500"><span id="list-scope"></span>共 <span id="list-total" class="font-bold text-teal-600">0</span> 筆</div>
                     </div>
                     <div class="flex-1 overflow-auto custom-scrollbar">
                         <table class="w-full text-left text-sm text-slate-600">
@@ -551,7 +551,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, updateDoc, doc, getDocs, query, where, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, onSnapshot, deleteDoc, updateDoc, doc, getDocs, query, where, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // =========================================================
         // 1. 全局變數與 UI 功能綁定 (確保介面絕對不會當機，防彈架構)
@@ -760,6 +760,8 @@
         };
 
         window.renderAllViews = () => {
+            const _sd = document.getElementById('dash-start-date')?.value;
+            if (!fullHistory && recordsCol && (!_sd || _sd < recentStartDate())) window.ensureFullHistory();
             window.populateDashMonths();
             window.renderPrintSummary();
             const sd = document.getElementById('dash-start-date')?.value; 
@@ -800,6 +802,8 @@
             const tb = document.getElementById('record-list-body');
             if(tb) {
                 document.getElementById('list-total').innerText = window.recordsState.length;
+                const scope = document.getElementById('list-scope');
+                if (scope) scope.innerHTML = (!fullHistory && recordsCol) ? `顯示 ${rocMonth(recentStartDate().slice(0, 7))}起　<button onclick="window.ensureFullHistory()" class="text-teal-600 hover:underline font-medium mr-3">載入全部紀錄</button>` : '';
                 if(window.recordsState.length === 0) tb.innerHTML = `<tr><td colspan="9" class="text-center py-10 text-slate-400">目前無紀錄</td></tr>`;
                 else {
                     tb.innerHTML = '';
@@ -814,7 +818,7 @@
         };
         function cChart(id, t, d, o) { const ctx = document.getElementById(id); if(!ctx) return; if(window.charts[id]) window.charts[id].destroy(); window.charts[id] = new Chart(ctx, {type: t, data: d, options: {responsive: true, maintainAspectRatio: false, ...o}}); }
         
-        window.switchTab = (id) => { document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active')); document.getElementById(`view-${id}`).classList.add('active'); document.querySelectorAll('.tab-btn').forEach(el => { el.classList.remove('bg-teal-50','text-teal-700','font-bold'); el.classList.add('text-slate-500','font-medium'); }); document.getElementById(`tab-${id}`).classList.add('bg-teal-50','text-teal-700','font-bold'); document.getElementById(`tab-${id}`).classList.remove('text-slate-500'); if(id==='dashboard') window.renderAllViews(); if(id==='edu') window.renderEdu(); if(id==='exec') window.renderExec(); };
+        window.switchTab = (id) => { document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active')); document.getElementById(`view-${id}`).classList.add('active'); document.querySelectorAll('.tab-btn').forEach(el => { el.classList.remove('bg-teal-50','text-teal-700','font-bold'); el.classList.add('text-slate-500','font-medium'); }); document.getElementById(`tab-${id}`).classList.add('bg-teal-50','text-teal-700','font-bold'); document.getElementById(`tab-${id}`).classList.remove('text-slate-500'); if (REPORT_TABS.includes(id)) { window.ensureReports(); window.ensureFullHistory(); } if(id==='dashboard') window.renderAllViews(); if(id==='edu') window.renderEdu(); if(id==='exec') window.renderExec(); };
         let currentDetailId = null;
         const setDetailEditing = (on) => {
             document.getElementById('detail-edit-btn').classList.toggle('hidden', on);
@@ -892,7 +896,8 @@
         function recordDetailRows(d) {
             return d.map(r => { const dt = new Date(r.datetime); return { "日期": `${dt.getFullYear()}/${String(dt.getMonth()+1).padStart(2,'0')}/${String(dt.getDate()).padStart(2,'0')}`, "時間": `${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`, "人員": r.consultant||'', "性別": r.gender||'', "來源": r.source||'', "科別": r.dept||'', "內容/原因": r.reason||'', "歷時(分鐘)": r.duration||'', "備註": r.memo||'' }; });
         }
-        window.exportToExcel = () => {
+        window.exportToExcel = async () => {
+            await ensureAll();
             const sd = document.getElementById('export-start-date').value; const ed = document.getElementById('export-end-date').value;
             let d = [...window.recordsState];
             if(sd || ed) d = d.filter(r => { if(!r.datetime) return false; const rt = localDate(r.datetime); return (!sd || rt >= sd) && (!ed || rt <= ed); });
@@ -977,7 +982,8 @@
             return `<table><tbody>${body}</tbody></table>`;
         };
         // 列印：每個月一頁（A4 橫向）
-        window.printRegistry = () => {
+        window.printRegistry = async () => {
+            await ensureAll();
             const sd = document.getElementById('export-start-date').value; const ed = document.getElementById('export-end-date').value;
             let d = [...window.recordsState];
             if(sd || ed) d = d.filter(r => { if(!r.datetime) return false; const rt = localDate(r.datetime); return (!sd || rt >= sd) && (!ed || rt <= ed); });
@@ -1378,7 +1384,8 @@
         }
         const sheetFrom = (aoa, widths) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = widths.map(w => ({ wch: w })); return ws; };
 
-        window.exportAllStats = () => {
+        window.exportAllStats = async () => {
+            await ensureAll();
             const sm = document.getElementById('export-all-start').value;
             const em = document.getElementById('export-all-end').value;
             if (sm && em && sm > em) { alert('起始月份不能晚於結束月份！'); return; }
@@ -1508,6 +1515,7 @@
             const file = e.target.files[0]; if (!file) return;
             try {
                 if (window.isLocalMode || !db) { alert('目前沒有雲端連線，無法匯入。請先確認狀態列為綠色「專屬雲端即時同步中」。'); return; }
+                await ensureAll();
                 const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
                 const has = n => wb.SheetNames.includes(n);
                 if (!has('紀錄明細') && !has('原始_衛教清單') && !has('原始_服務量')) { alert('這個檔案不是「一鍵匯出全部統計」產生的檔案（找不到「紀錄明細」或「原始_」工作表）。'); return; }
@@ -1932,6 +1940,69 @@
             finally { syncing = false; }
         }
 
+        // =========================================================
+        // 節省讀取額度：平常只讀近兩個月，報表資料需要時才讀
+        // =========================================================
+        const REPORT_TABS = ['edu', 'exec', 'excel'];
+        const recentStart = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() - 1, 1); };
+        const recentStartDate = () => localDate(recentStart());
+        let fullHistory = false, unsubRecords = null, historyReady = null, reportsReady = null;
+        function listenRecords(full) {
+            if (unsubRecords) unsubRecords();
+            const q = full ? recordsCol : query(recordsCol, where('datetime', '>=', recentStart().toISOString()));
+            return new Promise(resolve => {
+                let first = true;
+                unsubRecords = onSnapshot(q, (snapshot) => {
+                    const data = [];
+                    snapshot.forEach(d => { data.push({ ...d.data(), id: d.id }); });
+                    // 還沒上傳成功的本機紀錄要保留，不能被雲端資料蓋掉
+                    const pending = window.recordsState.filter(isUnsynced);
+                    window.recordsState = [...pending, ...data].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                    window.saveToLocalFallback();
+                    window.renderAllViews();
+                    if (document.getElementById('view-edu')?.classList.contains('active')) window.renderEdu();
+                    document.getElementById('cloud-status').innerHTML = pending.length
+                        ? `<i class="fa-solid fa-cloud-arrow-up mr-1"></i>🟡 上傳本機紀錄中 (${pending.length})...`
+                        : '<i class="fa-solid fa-cloud-arrow-up mr-1"></i>🟢 專屬雲端即時同步中';
+                    window.isLocalMode = false;
+                    uploadPending();
+                    if (first) { first = false; resolve(); }
+                }, (error) => {
+                    console.warn("雲端讀取失敗，進入單機備援模式", error);
+                    window.isLocalMode = true;
+                    const quota = error.code === 'resource-exhausted';
+                    document.getElementById('cloud-status').innerHTML = quota
+                        ? '<i class="fa-solid fa-hard-drive mr-1"></i>⚠️ 今日雲端讀取額度已用完（約下午 4 點恢復），登記先存在這台電腦'
+                        : `<i class="fa-solid fa-hard-drive mr-1"></i>尚未開啟資料庫，本機模式（${error.code || error.message}）`;
+                    resolve();
+                });
+            });
+        }
+        // 改為讀取全部歷史登記紀錄（只在需要時，例如看全部、報表、匯出）
+        window.ensureFullHistory = () => {
+            if (!recordsCol) return Promise.resolve();
+            if (!historyReady) { fullHistory = true; historyReady = listenRecords(true); window.renderAllViews(); }
+            return historyReady;
+        };
+        // 讀取衛教清單與各報表服務量（只在月初做報表時需要）
+        window.ensureReports = () => {
+            if (!eduCol) return Promise.resolve();
+            if (!reportsReady) {
+                const watch = (col, set) => new Promise(resolve => {
+                    let first = true;
+                    onSnapshot(col, (snapshot) => { set(snapshot.docs.map(d => d.data())); window.renderEdu(); if (first) { first = false; resolve(); } },
+                        (error) => { console.warn('報表資料讀取失敗', error); if (error.code === 'resource-exhausted') alert('今日雲端讀取額度已用完，報表資料暫時無法載入（約台灣時間下午 4 點恢復）。'); resolve(); });
+                });
+                reportsReady = Promise.all([watch(monthlyCol, v => { window.monthlySummary = v; }), watch(eduCol, v => { window.eduRecords = v; })]);
+            }
+            return reportsReady;
+        };
+        const ensureAll = async (text = '資料載入中...') => {
+            if (fullHistory && reportsReady) { await Promise.all([historyReady, reportsReady]); return; }
+            window.showLoading(text);
+            try { await Promise.all([window.ensureFullHistory(), window.ensureReports()]); } finally { window.hideLoading(); }
+        };
+
         async function initCloud() {
             try {
                 // ✅ 這是您剛才親手取得的專屬金鑰！
@@ -1945,41 +2016,17 @@
                 };
 
                 const app = initializeApp(firebaseConfig);
-                db = getFirestore(app);
+                // 資料暫存在這台電腦（IndexedDB），重新整理時盡量只向雲端讀取有變動的部分，節省每日讀取額度
+                try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+                catch (err) { console.warn('無法啟用本機快取，改用一般模式', err); db = getFirestore(app); }
                 recordsCol = collection(db, 'health_records');
                 eduCol = collection(db, 'education_records');
                 monthlyCol = collection(db, 'monthly_summary');
-                onSnapshot(monthlyCol, (snapshot) => {
-                    window.monthlySummary = snapshot.docs.map(d => d.data());
-                    window.renderEdu();
-                });
-                onSnapshot(eduCol, (snapshot) => {
-                    window.eduRecords = snapshot.docs.map(d => d.data());
-                    window.renderEdu();
-                });
-
-                // 啟動即時監聽！這會讓 A, B, C 三台電腦瞬間同步
-                onSnapshot(recordsCol, (snapshot) => {
-                    const data = [];
-                    snapshot.forEach(d => { data.push({ ...d.data(), id: d.id }); });
-                    // 還沒上傳成功的本機紀錄要保留，不能被雲端資料蓋掉
-                    const pending = window.recordsState.filter(isUnsynced);
-                    window.recordsState = [...pending, ...data].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-                    window.saveToLocalFallback(); 
-                    window.renderAllViews();
-                    
-                    document.getElementById('cloud-status').innerHTML = pending.length
-                        ? `<i class="fa-solid fa-cloud-arrow-up mr-1"></i>🟡 上傳本機紀錄中 (${pending.length})...`
-                        : '<i class="fa-solid fa-cloud-arrow-up mr-1"></i>🟢 專屬雲端即時同步中';
-                    window.isLocalMode = false;
-                    uploadPending();
-                }, (error) => {
-                    // 如果權限被擋 (例如還沒打開測試模式)，就會退回這裡，但不會卡死畫面
-                    console.warn("尚未開啟資料庫存取權限，進入單機備援模式", error);
-                    window.isLocalMode = true;
-                    document.getElementById('cloud-status').innerHTML = `<i class="fa-solid fa-hard-drive mr-1"></i>尚未開啟資料庫，本機模式（${error.code || error.message}）`;
-                });
-
+                // 平常只讀近兩個月的登記紀錄；全部歷史、衛教清單與各報表等需要時才讀（見 ensureFullHistory / ensureReports）
+                listenRecords(false);
+                // 目前就在需要報表資料的分頁時（例如重新整理時停在衛教師服務量）
+                const active = document.querySelector('.tab-content.active')?.id?.replace('view-', '');
+                if (REPORT_TABS.includes(active)) { window.ensureReports(); window.ensureFullHistory(); }
             } catch(e) {
                 console.warn("雲端啟動失敗，已切換至單機模式", e);
                 window.isLocalMode = true;
