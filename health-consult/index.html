@@ -245,7 +245,7 @@
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
                     <div class="flex items-center gap-2 mb-4">
                         <h3 class="font-bold text-slate-800 flex items-center"><i class="fa-solid fa-file-arrow-up text-teal-500 mr-2"></i>匯入資料</h3>
-                        <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-500 text-xs font-bold flex items-center justify-center cursor-help" title="衛教清單：選擇「糖尿暨DKD衛教師衛教清單」Excel。系統只保留日期、收案類別、衛教狀態與衛教師姓名；同月份的舊資料會被新檔案取代。&#10;其他報表（整合照護、健康諮詢、催汗儀、眼底攝影、身體組成）：各自依來源取代舊資料，不會影響其他來源。">?</span>
+                        <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-500 text-xs font-bold flex items-center justify-center cursor-help" title="衛教清單：選擇「糖尿暨DKD衛教師衛教清單」Excel。系統只保留日期、收案類別、衛教狀態與衛教師姓名；同月份的舊資料會被新檔案取代。&#10;整合照護、健康諮詢：各自依來源取代舊資料。催汗儀、眼底攝影、身體組成：依「類別名稱」確認報表種類，只取代檔案內有的月份，其他月份保留。">?</span>
                     </div>
                     <div class="flex flex-wrap gap-x-3 gap-y-4">
                     <div class="flex flex-col">
@@ -1732,6 +1732,9 @@
             if ([2, 4].includes(dow) && hhmm < 1100) return '呂宜珊';
             return SWEAT_SPLIT;
         };
+        // 「類別名稱」欄的關鍵字，用來辨識報表屬於哪一台儀器
+        const INSTRUMENT_KEYWORDS = { [SWEAT_SOURCE]: ['催汗', '發汗', '排汗', '汗腺'], [EYE_SOURCE]: ['眼底'], [BODY_SOURCE]: ['身體組成', '體組成', 'InBody', 'inbody'] };
+        const INSTRUMENT_NAMES = { [SWEAT_SOURCE]: '催汗儀', [EYE_SOURCE]: '眼底攝影', [BODY_SOURCE]: '身體組成' };
         const importInstrumentFile = async (e, source, name) => {
             const file = e.target.files[0]; if (!file) return;
             if (!monthlyCol) { alert('目前沒有雲端連線，無法匯入。請先確認狀態列為綠色「專屬雲端即時同步中」。'); e.target.value = ''; return; }
@@ -1739,7 +1742,27 @@
             try {
                 const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
                 const ws = wb.Sheets[wb.SheetNames[0]];
-                const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+                let rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+                // 依「類別名稱」欄確認檔案種類，避免按錯按鈕把報表匯到別的儀器
+                const headIdx = rows.findIndex(r => r.some(c => String(c).trim() === '類別名稱'));
+                if (headIdx >= 0) {
+                    const col = rows[headIdx].findIndex(c => String(c).trim() === '類別名稱');
+                    const body = rows.slice(headIdx + 1).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(String(r[4]).trim()));
+                    const cats = [...new Set(body.map(r => String(r[col]).trim()).filter(Boolean))];
+                    const kindOf = c => Object.keys(INSTRUMENT_KEYWORDS).find(src => INSTRUMENT_KEYWORDS[src].some(k => c.includes(k)));
+                    const mine = body.filter(r => kindOf(String(r[col]).trim()) === source);
+                    if (!mine.length) {
+                        const other = cats.map(kindOf).find(Boolean);
+                        alert(other
+                            ? `這份檔案的「類別名稱」是「${cats.join('、')}」，看起來是【${INSTRUMENT_NAMES[other]}】的報表，不是${name}。\n\n已取消匯入，資料沒有任何變動。請改按「匯入${INSTRUMENT_NAMES[other]}報表」。`
+                            : `這份檔案的「類別名稱」是「${cats.join('、') || '（空白）'}」，無法確認是${name}報表。\n\n已取消匯入，資料沒有任何變動。`);
+                        return;
+                    }
+                    // 同一份檔案混有其他類別時，只計算符合的列
+                    rows = [rows[headIdx], ...mine];
+                } else if (!confirm(`這份檔案找不到「類別名稱」欄位，無法自動確認是不是${name}報表。\n\n確定要當作${name}報表匯入嗎？`)) {
+                    return;
+                }
                 // E 欄排程日期、F 欄開始時間、S 欄完成（否則不計）、V 欄執行者；依月份與執行者計次
                 const counts = {};
                 const splitCounts = {};
@@ -1765,8 +1788,13 @@
                     return { person, month, service: n, claim: 0, source, importedAt: Date.now() };
                 });
                 if (!recs.length) { alert(`找不到可匯入的${name}資料。`); return; }
+                const fileMonths = [...new Set(recs.map(x => x.month))].sort();
+                const fileTotal = recs.reduce((t, x) => t + x.service, 0);
+                window.hideLoading();
+                if (!confirm(`即將匯入【${name}】${monthRange(fileMonths)}，共 ${fileTotal} 次。\n\n只會取代${name}在 ${monthRange(fileMonths)} 的舊資料，其他月份與其他報表不受影響。確定要匯入嗎？`)) return;
+                window.showLoading(`${name}報表匯入中...`);
                 const oldSnap = await getDocs(query(monthlyCol, where('source', '==', source)));
-                const oldRefs = []; oldSnap.forEach(d => oldRefs.push(d.ref));
+                const oldRefs = []; oldSnap.forEach(d => { if (fileMonths.includes(d.data().month)) oldRefs.push(d.ref); });
                 const commit = async (items, op) => {
                     for (let i = 0; i < items.length; i += 500) {
                         const batch = writeBatch(db);
@@ -1777,7 +1805,7 @@
                 await commit(oldRefs, (b, ref) => b.delete(ref));
                 await commit(recs, (b, rec) => b.set(doc(monthlyCol), rec));
                 const total = recs.reduce((t, x) => t + x.service, 0);
-                alert(`已匯入${name} ${total} 次（${recs.length} 筆人員月份資料），舊的${name}資料已取代。`);
+                alert(`已匯入${name} ${monthRange(fileMonths)}，共 ${total} 次（${recs.length} 筆人員月份資料）。${monthRange(fileMonths)}的舊資料已取代，其他月份保留。`);
             } catch (err) {
                 alert('匯入失敗：' + err.message);
             } finally {
