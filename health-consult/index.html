@@ -464,7 +464,7 @@
                                 <div class="w-14 h-14 bg-teal-50 text-teal-600 rounded-full flex items-center justify-center text-2xl shrink-0"><i class="fa-solid fa-file-zipper"></i></div>
                                 <div>
                                     <h3 class="text-lg font-bold text-slate-800 mb-1">一鍵匯出全部統計</h3>
-                                    <p class="text-slate-500 text-sm">一個 Excel 檔包含：說明、每月總表、個人月統計、衛教師服務量、申報量、主管彙總、健康諮詢登記版與紀錄明細。數字與各分頁畫面的計算方式相同。</p>
+                                    <p class="text-slate-500 text-sm">一個 Excel 檔包含：說明、每月總表、個人月統計、衛教師服務量、申報量、主管彙總、健康諮詢登記版、紀錄明細，以及可用來整份匯回（備份還原）的原始資料。數字與各分頁畫面的計算方式相同。</p>
                                 </div>
                             </div>
                             <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 lg:w-[380px]">
@@ -475,6 +475,9 @@
                                     <input type="month" id="export-all-end" class="w-full px-2 py-1.5 border border-slate-300 rounded text-sm outline-none focus:border-teal-500">
                                 </div>
                                 <button onclick="window.exportAllStats()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm w-full"><i class="fa-solid fa-download mr-2"></i> 匯出全部統計</button>
+                                <input type="file" id="import-all-input" accept=".xlsx" class="hidden" onchange="window.importAllStats(event)">
+                                <button onclick="document.getElementById('import-all-input').click()" class="mt-2 bg-white hover:bg-teal-50 text-teal-700 border border-teal-300 font-bold py-2.5 px-6 rounded-xl transition w-full"><i class="fa-solid fa-upload mr-2"></i> 匯入整份統計檔</button>
+                                <p class="text-xs text-slate-500 mt-2 leading-5">匯入「一鍵匯出全部統計」產生的檔案：登記紀錄只新增不重複的筆數；各報表依檔案內的月份取代，其他月份不受影響。</p>
                             </div>
                         </div>
                     </div>
@@ -1419,6 +1422,7 @@
                 ['主管彙總', '健康諮詢、催汗儀、眼底攝影、身體組成每月合計（同「主管版」分頁）'],
                 ['登記版（115.x）', '健康諮詢每月登記版，格式同 115年健康諮詢月報表'],
                 ['紀錄明細', '健康諮詢每一筆登記紀錄'],
+                ['原始_衛教清單、原始_服務量', '各匯入報表的原始資料，供「匯入整份統計檔」還原使用，請勿修改欄位名稱'],
                 [],
                 ['數字說明', document.getElementById('exec-note')?.textContent || '']
             ], [26, 30, 22]), '說明');
@@ -1474,8 +1478,98 @@
                 appendRegistrySheets(wb, recs);
                 XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(recordDetailRows(recs)), '紀錄明細');
             }
+            // 8. 原始資料（供「匯入整份統計檔」還原）
+            const rawEdu = (window.eduRecords || []).filter(r => inR(r.month)).sort((a, b) => a.date.localeCompare(b.date));
+            XLSX.utils.book_append_sheet(wb, sheetFrom([RAW_EDU_HEAD, ...rawEdu.map(r => [r.date, r.category, r.status, r.staff, r.importedAt || ''])], [12, 10, 12, 12, 16]), '原始_衛教清單');
+            const rawSum = (window.monthlySummary || []).filter(x => inR(x.month)).sort((a, b) => (a.source + a.month).localeCompare(b.source + b.month));
+            XLSX.utils.book_append_sheet(wb, sheetFrom([RAW_SUM_HEAD, ...rawSum.map(x => [x.source || '', x.month, x.person, x.service, x.claim || 0, x.importedAt || ''])], [18, 10, 10, 8, 8, 16]), '原始_服務量');
             const fileRange = sm || em ? `${sm ? rocMonth(sm) : '最早'}至${em ? rocMonth(em) : '最新'}` : '全部';
             XLSX.writeFile(wb, `健康諮詢統計總匯出_${fileRange}.xlsx`);
+        };
+
+        const RAW_EDU_HEAD = ['衛教日期', '收案類別', '衛教狀態', '衛教師姓名', '匯入時間戳'];
+        const RAW_SUM_HEAD = ['來源', '月份', '人員', '服務量', '申報量', '匯入時間戳'];
+        // 判斷兩筆登記紀錄是否相同：日期、時間（到分鐘）、人員、科別、原因都一樣
+        const recordKey = r => { const x = recordDetailRows([r])[0]; return [x['日期'], x['時間'], x['人員'], x['科別'], x['內容/原因']].join('|'); };
+        // 「紀錄明細」的一列轉回登記紀錄
+        const detailRowToRecord = row => {
+            let dt = new Date(`${row['日期']} ${row['時間'] || '00:00'}`);
+            if (isNaN(dt)) return null;
+            return { datetime: dt.toISOString(), consultant: row['人員'] || '', gender: row['性別'] || '女', source: row['來源'] || '電話', dept: normalizeDept(row['科別']) || '未分類', reason: row['內容/原因'] || '其他', duration: String(row['歷時(分鐘)'] ?? '2'), memo: row['備註'] || '', timestamp: dt.getTime() };
+        };
+        const commitBatches = async (items, op) => {
+            for (let i = 0; i < items.length; i += 450) {
+                const batch = writeBatch(db);
+                items.slice(i, i + 450).forEach(x => op(batch, x));
+                await batch.commit();
+            }
+        };
+        window.importAllStats = async (e) => {
+            const file = e.target.files[0]; if (!file) return;
+            try {
+                if (window.isLocalMode || !db) { alert('目前沒有雲端連線，無法匯入。請先確認狀態列為綠色「專屬雲端即時同步中」。'); return; }
+                const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+                const has = n => wb.SheetNames.includes(n);
+                if (!has('紀錄明細') && !has('原始_衛教清單') && !has('原始_服務量')) { alert('這個檔案不是「一鍵匯出全部統計」產生的檔案（找不到「紀錄明細」或「原始_」工作表）。'); return; }
+                const json = n => has(n) ? XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: '', raw: false }) : [];
+
+                // 1) 健康諮詢登記紀錄：只新增系統裡沒有的
+                const existing = new Set((window.recordsState || []).filter(r => r.datetime).map(recordKey));
+                const newRecs = []; let dup = 0, bad = 0;
+                json('紀錄明細').forEach(row => {
+                    const rec = detailRowToRecord(row); if (!rec) { bad++; return; }
+                    const k = recordKey(rec);
+                    if (existing.has(k)) { dup++; return; }
+                    existing.add(k); newRecs.push(rec);
+                });
+                // 2) 衛教清單：依月份取代
+                const eduRows = json('原始_衛教清單').map(r => {
+                    const date = eduDateString(r['衛教日期']);
+                    return { date, month: date.slice(0, 7), category: String(r['收案類別']).trim(), status: String(r['衛教狀態']).trim(), staff: String(r['衛教師姓名']).trim(), importedAt: Number(r['匯入時間戳']) || Date.now() };
+                }).filter(r => r.date && r.staff);
+                const eduMonths = [...new Set(eduRows.map(r => r.month))].sort();
+                // 3) 各報表服務量：依「來源＋月份」取代
+                const sumRows = json('原始_服務量').map(r => {
+                    const x = { source: String(r['來源']).trim(), month: String(r['月份']).trim(), person: String(r['人員']).trim(), service: Number(r['服務量']) || 0, claim: Number(r['申報量']) || 0, importedAt: Number(r['匯入時間戳']) || Date.now() };
+                    if (!x.source) delete x.source;
+                    return x;
+                }).filter(x => /^\d{4}-\d{2}$/.test(x.month) && x.person);
+                const sumKeys = new Set(sumRows.map(x => `${x.source || ''}|${x.month}`));
+                const sumSources = [...new Set(sumRows.map(x => x.source || ''))];
+
+                if (!newRecs.length && !eduRows.length && !sumRows.length) { alert(`沒有需要匯入的新資料。${dup ? `（${dup} 筆登記紀錄系統裡已經有了）` : ''}`); return; }
+                const lines = [
+                    `健康諮詢登記紀錄：新增 ${newRecs.length} 筆${dup ? `，略過重複 ${dup} 筆` : ''}${bad ? `，無法辨識 ${bad} 筆` : ''}`,
+                    eduRows.length ? `糖尿暨DKD衛教師衛教清單：${eduRows.length} 筆，取代 ${monthRange(eduMonths)} 的舊資料` : '',
+                    sumRows.length ? `各報表服務量：${sumRows.length} 筆（${sumSources.map(x => x || '未分類').join('、')}），只取代檔案內相同來源與月份的舊資料` : ''
+                ].filter(Boolean);
+                if (!confirm(`即將匯入：\n\n・${lines.join('\n・')}\n\n檔案以外的月份不受影響。確定要匯入嗎？`)) return;
+
+                window.showLoading('整份統計檔匯入中...');
+                await commitBatches(newRecs, (b, rec) => b.set(doc(recordsCol), rec));
+                if (eduRows.length) {
+                    const oldRefs = [];
+                    for (let i = 0; i < eduMonths.length; i += 10) {
+                        const snap = await getDocs(query(eduCol, where('month', 'in', eduMonths.slice(i, i + 10))));
+                        snap.forEach(d => oldRefs.push(d.ref));
+                    }
+                    await commitBatches(oldRefs, (b, ref) => b.delete(ref));
+                    await commitBatches(eduRows, (b, rec) => b.set(doc(eduCol), rec));
+                }
+                if (sumRows.length) {
+                    const oldRefs = [];
+                    const snap = await getDocs(monthlyCol);
+                    snap.forEach(d => { const x = d.data(); if (sumKeys.has(`${x.source || ''}|${x.month}`)) oldRefs.push(d.ref); });
+                    await commitBatches(oldRefs, (b, ref) => b.delete(ref));
+                    await commitBatches(sumRows, (b, rec) => b.set(doc(monthlyCol), rec));
+                }
+                alert(`匯入完成！\n\n・${lines.join('\n・')}`);
+            } catch (err) {
+                console.warn('整份匯入失敗', err);
+                alert('匯入失敗：' + (err.code || err.message));
+            } finally {
+                e.target.value = ''; window.hideLoading();
+            }
         };
 
         window.resetEduFilter = () => { document.getElementById('edu-start-date').value = ''; document.getElementById('edu-end-date').value = ''; window.renderEdu(); };
