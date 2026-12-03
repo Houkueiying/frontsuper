@@ -264,17 +264,17 @@
                         <p id="meta-hs" class="text-xs text-slate-500 mt-1.5 leading-5 pl-1">尚未匯入</p>
                     </div>
                     <div class="flex flex-col">
-                        <input type="file" id="sweat-file-input" accept=".xls,.xlsx" class="hidden" onchange="window.importSweatFile(event)">
+                        <input type="file" id="sweat-file-input" accept=".xls,.xlsx" multiple class="hidden" onchange="window.importSweatFile(event)">
                         <button onclick="document.getElementById('sweat-file-input').click()" class="bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap w-full"><i class="fa-solid fa-temperature-high mr-2"></i>匯入催汗儀報表</button>
                         <p id="meta-sweat" class="text-xs text-slate-500 mt-1.5 leading-5 pl-1">尚未匯入</p>
                     </div>
                     <div class="flex flex-col">
-                        <input type="file" id="eye-file-input" accept=".xls,.xlsx" class="hidden" onchange="window.importEyeFile(event)">
+                        <input type="file" id="eye-file-input" accept=".xls,.xlsx" multiple class="hidden" onchange="window.importEyeFile(event)">
                         <button onclick="document.getElementById('eye-file-input').click()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap w-full"><i class="fa-solid fa-eye mr-2"></i>匯入眼底攝影報表</button>
                         <p id="meta-eye" class="text-xs text-slate-500 mt-1.5 leading-5 pl-1">尚未匯入</p>
                     </div>
                     <div class="flex flex-col">
-                        <input type="file" id="body-file-input" accept=".xls,.xlsx" class="hidden" onchange="window.importBodyFile(event)">
+                        <input type="file" id="body-file-input" accept=".xls,.xlsx" multiple class="hidden" onchange="window.importBodyFile(event)">
                         <button onclick="document.getElementById('body-file-input').click()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap w-full"><i class="fa-solid fa-person mr-2"></i>匯入身體組成報表</button>
                         <p id="meta-body" class="text-xs text-slate-500 mt-1.5 leading-5 pl-1">尚未匯入</p>
                     </div>
@@ -1736,32 +1736,47 @@
         const INSTRUMENT_KEYWORDS = { [SWEAT_SOURCE]: ['催汗', '發汗', '排汗', '汗腺'], [EYE_SOURCE]: ['眼底'], [BODY_SOURCE]: ['身體組成', '體組成', 'InBody', 'inbody'] };
         const INSTRUMENT_NAMES = { [SWEAT_SOURCE]: '催汗儀', [EYE_SOURCE]: '眼底攝影', [BODY_SOURCE]: '身體組成' };
         const importInstrumentFile = async (e, source, name) => {
-            const file = e.target.files[0]; if (!file) return;
+            const files = [...e.target.files]; if (!files.length) return;
             if (!monthlyCol) { alert('目前沒有雲端連線，無法匯入。請先確認狀態列為綠色「專屬雲端即時同步中」。'); e.target.value = ''; return; }
             window.showLoading(`${name}報表匯入中...`);
             try {
-                const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-                const ws = wb.Sheets[wb.SheetNames[0]];
-                let rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
-                // 依「類別名稱」欄確認檔案種類，避免按錯按鈕把報表匯到別的儀器
-                const headIdx = rows.findIndex(r => r.some(c => String(c).trim() === '類別名稱'));
-                if (headIdx >= 0) {
-                    const col = rows[headIdx].findIndex(c => String(c).trim() === '類別名稱');
-                    const body = rows.slice(headIdx + 1).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(String(r[4]).trim()));
-                    const cats = [...new Set(body.map(r => String(r[col]).trim()).filter(Boolean))];
-                    const kindOf = c => Object.keys(INSTRUMENT_KEYWORDS).find(src => INSTRUMENT_KEYWORDS[src].some(k => c.includes(k)));
-                    const mine = body.filter(r => kindOf(String(r[col]).trim()) === source);
-                    if (!mine.length) {
-                        const other = cats.map(kindOf).find(Boolean);
-                        alert(other
-                            ? `這份檔案的「類別名稱」是「${cats.join('、')}」，看起來是【${INSTRUMENT_NAMES[other]}】的報表，不是${name}。\n\n已取消匯入，資料沒有任何變動。請改按「匯入${INSTRUMENT_NAMES[other]}報表」。`
-                            : `這份檔案的「類別名稱」是「${cats.join('、') || '（空白）'}」，無法確認是${name}報表。\n\n已取消匯入，資料沒有任何變動。`);
-                        return;
+                // 可一次選多個檔案；每個檔案都先依「類別名稱」確認種類，任何一個不符就整批取消
+                const kindOf = c => Object.keys(INSTRUMENT_KEYWORDS).find(src => INSTRUMENT_KEYWORDS[src].some(k => c.includes(k)));
+                let rows = [];
+                const seen = new Set(); let dupRows = 0;
+                const noCategory = [];
+                for (const file of files) {
+                    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+                    const all = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false });
+                    const headIdx = all.findIndex(r => r.some(c => String(c).trim() === '類別名稱'));
+                    let mine;
+                    if (headIdx >= 0) {
+                        const col = all[headIdx].findIndex(c => String(c).trim() === '類別名稱');
+                        const body = all.slice(headIdx + 1).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(String(r[4]).trim()));
+                        const cats = [...new Set(body.map(r => String(r[col]).trim()).filter(Boolean))];
+                        // 同一份檔案混有其他類別時，只計算符合的列
+                        mine = body.filter(r => kindOf(String(r[col]).trim()) === source);
+                        if (!mine.length) {
+                            const other = cats.map(kindOf).find(Boolean);
+                            const which = files.length > 1 ? `「${file.name}」` : '這份檔案';
+                            alert(other
+                                ? `${which}的「類別名稱」是「${cats.join('、')}」，看起來是【${INSTRUMENT_NAMES[other]}】的報表，不是${name}。\n\n已取消匯入，資料沒有任何變動。請改按「匯入${INSTRUMENT_NAMES[other]}報表」。`
+                                : `${which}的「類別名稱」是「${cats.join('、') || '（空白）'}」，無法確認是${name}報表。\n\n已取消匯入，資料沒有任何變動。`);
+                            return;
+                        }
+                    } else {
+                        noCategory.push(file.name);
+                        mine = all.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(String(r[4]).trim()));
                     }
-                    // 同一份檔案混有其他類別時，只計算符合的列
-                    rows = [rows[headIdx], ...mine];
-                } else if (!confirm(`這份檔案找不到「類別名稱」欄位，無法自動確認是不是${name}報表。\n\n確定要當作${name}報表匯入嗎？`)) {
-                    return;
+                    // 不同檔案裡完全相同的列（期間重疊）只算一次
+                    const fileKeys = new Set();
+                    mine.forEach(r => { const k = JSON.stringify(r); if (seen.has(k)) { dupRows++; return; } fileKeys.add(k); rows.push(r); });
+                    fileKeys.forEach(k => seen.add(k));
+                }
+                if (noCategory.length) {
+                    window.hideLoading();
+                    if (!confirm(`下列檔案找不到「類別名稱」欄位，無法自動確認是不是${name}報表：\n${noCategory.join('\n')}\n\n確定要當作${name}報表匯入嗎？`)) return;
+                    window.showLoading(`${name}報表匯入中...`);
                 }
                 // E 欄排程日期、F 欄開始時間、S 欄完成（否則不計）、V 欄執行者；依月份與執行者計次
                 const counts = {};
@@ -1791,7 +1806,7 @@
                 const fileMonths = [...new Set(recs.map(x => x.month))].sort();
                 const fileTotal = recs.reduce((t, x) => t + x.service, 0);
                 window.hideLoading();
-                if (!confirm(`即將匯入【${name}】${monthRange(fileMonths)}，共 ${fileTotal} 次。\n\n只會取代${name}在 ${monthRange(fileMonths)} 的舊資料，其他月份與其他報表不受影響。確定要匯入嗎？`)) return;
+                if (!confirm(`即將匯入【${name}】${files.length > 1 ? `${files.length} 個檔案，` : ''}${monthRange(fileMonths)}，共 ${fileTotal} 次。${dupRows ? `\n（檔案間重複的 ${dupRows} 列只算一次）` : ''}\n\n只會取代${name}在 ${monthRange(fileMonths)} 的舊資料，其他月份與其他報表不受影響。確定要匯入嗎？`)) return;
                 window.showLoading(`${name}報表匯入中...`);
                 const oldSnap = await getDocs(query(monthlyCol, where('source', '==', source)));
                 const oldRefs = []; oldSnap.forEach(d => { if (fileMonths.includes(d.data().month)) oldRefs.push(d.ref); });
