@@ -1541,7 +1541,10 @@
             if (hsEl) hsEl.innerHTML = (hsMonths.length
                 ? `歷史資料：<b class="text-slate-700">${monthRange(hsMonths)}</b>（系統上線前）<br>匯入時間：${hsLast ? fmtImported(hsLast) : '（舊資料，未記錄）'}`
                 : '歷史資料：尚未匯入（系統上線前）')
-                + `<br><span class="text-emerald-700 font-medium"><i class="fa-solid fa-circle-check mr-1"></i>${hy - 1911}/${hm}/${hd} 起由系統登記自動同步，免再匯入</span>`;
+                + `<br><span class="text-emerald-700 font-medium"><i class="fa-solid fa-circle-check mr-1"></i>${hy - 1911}/${hm}/${hd} 起由系統登記自動同步，免再匯入</span>`
+                // 上線當月 1 日到上線前一天還沒匯入時，提醒待補
+                + (hd > 1 && !hsMonths.includes(HEALTH_START.slice(0, 7))
+                    ? `<br><span class="text-orange-600 font-medium"><i class="fa-solid fa-triangle-exclamation mr-1"></i>待補：${hy - 1911}/${hm}/1～${hm}/${hd - 1}（舊 Excel 整理好後再匯入一次）</span>` : '');
             show('meta-sweat', bySource(SWEAT_SOURCE));
             show('meta-eye', bySource(EYE_SOURCE));
             show('meta-body', bySource(BODY_SOURCE));
