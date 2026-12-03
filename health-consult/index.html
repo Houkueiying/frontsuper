@@ -458,6 +458,26 @@
             <!-- Tab: Excel -->
             <div id="view-excel" class="tab-content">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="md:col-span-2 bg-white rounded-2xl p-6 shadow-sm border-2 border-teal-200">
+                        <div class="flex flex-col lg:flex-row lg:items-center gap-5">
+                            <div class="flex items-start gap-4 flex-1">
+                                <div class="w-14 h-14 bg-teal-50 text-teal-600 rounded-full flex items-center justify-center text-2xl shrink-0"><i class="fa-solid fa-file-zipper"></i></div>
+                                <div>
+                                    <h3 class="text-lg font-bold text-slate-800 mb-1">一鍵匯出全部統計</h3>
+                                    <p class="text-slate-500 text-sm">一個 Excel 檔包含：說明、每月總表、個人月統計、衛教師服務量、申報量、主管彙總、健康諮詢登記版與紀錄明細。數字與各分頁畫面的計算方式相同。</p>
+                                </div>
+                            </div>
+                            <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 lg:w-[380px]">
+                                <label class="block text-xs font-bold text-slate-600 mb-1">匯出月份 (留空則匯出全部)</label>
+                                <div class="flex items-center gap-2 mb-3">
+                                    <input type="month" id="export-all-start" class="w-full px-2 py-1.5 border border-slate-300 rounded text-sm outline-none focus:border-teal-500">
+                                    <span class="text-slate-400">至</span>
+                                    <input type="month" id="export-all-end" class="w-full px-2 py-1.5 border border-slate-300 rounded text-sm outline-none focus:border-teal-500">
+                                </div>
+                                <button onclick="window.exportAllStats()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm w-full"><i class="fa-solid fa-download mr-2"></i> 匯出全部統計</button>
+                            </div>
+                        </div>
+                    </div>
                     <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 text-center">
                         <div class="w-16 h-16 bg-green-50 text-green-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4"><i class="fa-solid fa-file-export"></i></div>
                         <h3 class="text-lg font-bold text-slate-800 mb-2">匯出至 Excel 檔案</h3>
@@ -866,14 +886,22 @@
         };
         window.closeDetail = () => { document.getElementById('detail-modal-content').classList.replace('scale-100','scale-95'); document.getElementById('detail-modal-content').classList.replace('opacity-100','opacity-0'); setTimeout(() => document.getElementById('detail-modal').classList.add('hidden'), 200); };
         
+        function recordDetailRows(d) {
+            return d.map(r => { const dt = new Date(r.datetime); return { "日期": `${dt.getFullYear()}/${String(dt.getMonth()+1).padStart(2,'0')}/${String(dt.getDate()).padStart(2,'0')}`, "時間": `${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`, "人員": r.consultant||'', "性別": r.gender||'', "來源": r.source||'', "科別": r.dept||'', "內容/原因": r.reason||'', "歷時(分鐘)": r.duration||'', "備註": r.memo||'' }; });
+        }
         window.exportToExcel = () => {
             const sd = document.getElementById('export-start-date').value; const ed = document.getElementById('export-end-date').value;
             let d = [...window.recordsState];
             if(sd || ed) d = d.filter(r => { if(!r.datetime) return false; const rt = localDate(r.datetime); return (!sd || rt >= sd) && (!ed || rt <= ed); });
             if(d.length === 0) { alert('所選區間沒有資料！'); return; }
-            const exportData = d.map(r => { const dt = new Date(r.datetime); return { "日期": `${dt.getFullYear()}/${String(dt.getMonth()+1).padStart(2,'0')}/${String(dt.getDate()).padStart(2,'0')}`, "時間": `${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`, "人員": r.consultant||'', "性別": r.gender||'', "來源": r.source||'', "科別": r.dept||'', "內容/原因": r.reason||'', "歷時(分鐘)": r.duration||'', "備註": r.memo||'' }; });
+            const exportData = recordDetailRows(d);
             const wb = XLSX.utils.book_new();
-            // 每個月一張「登記版」工作表，格式與 115年健康諮詢月報表.xls 的登記版相同
+            appendRegistrySheets(wb, d);
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(exportData), "紀錄明細");
+            XLSX.writeFile(wb, (sd&&ed)?`諮詢紀錄_${sd}至${ed}.xlsx`:`諮詢紀錄_全部.xlsx`);
+        };
+        // 每個月一張「登記版」工作表，格式與 115年健康諮詢月報表.xls 的登記版相同
+        function appendRegistrySheets(wb, d) {
             const byMonth = {};
             d.forEach(r => { const dt = new Date(r.datetime); const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`; (byMonth[key] ||= []).push(r); });
             Object.keys(byMonth).sort().forEach(key => {
@@ -887,9 +915,7 @@
                 wb.Workbook ||= {}; wb.Workbook.Names ||= [];
                 wb.Workbook.Names.push({ Name: '_xlnm.Print_Area', Sheet: wb.SheetNames.length - 1, Ref: `'${name}'!$A$1:$BB$36` });
             });
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(exportData), "紀錄明細");
-            XLSX.writeFile(wb, (sd&&ed)?`諮詢紀錄_${sd}至${ed}.xlsx`:`諮詢紀錄_全部.xlsx`);
-        };
+        }
 
         const REGISTRY_REASONS = ['就診', '醫療', '疾病衛教', '疫苗', '營養', '檢查', '藥物', '掛號', '指引方位', '觀賞衛教影片', '閱覽書籍', '索取衛教單張', '查詢數位資訊', '其他'];
         const REGISTRY_DEPTS = ['神內', '家醫', '心內', '胸內', '腎內', '肝膽', '風免', '新代', '感染', '血腫', '神外', '胸外', '外科', '大腸', '泌尿科', '整外', '骨科', '婦產科', '小兒科', '眼科', 'ENT', '復健', '身心科', '皮膚', '中醫', '心血管科', '職醫', '牙科', '核醫', '放腫', '其他'];
@@ -1312,6 +1338,144 @@
             const w = window.open('', '_blank');
             if (!w) { alert('瀏覽器阻擋了列印視窗，請允許彈出視窗後再試。'); return; }
             w.document.write(html); w.document.close(); w.focus(); w.print();
+        };
+
+        // =========================================================
+        // 一鍵匯出全部統計（計算方式與「衛教師服務量」「主管版」畫面相同）
+        // =========================================================
+        const STAT_COLS = [['edu', '衛教服務量'], ['hs', '健康諮詢'], ['sweat', '催汗儀'], ['eye', '眼底攝影'], ['body', '身體組成'], ['integ', '整合照護'], ['claim', '申報量']];
+        const statTotal = c => STAT_COLS.reduce((t, [k]) => t + c[k], 0);
+        function buildStats(sm, em) {
+            const inR = m => !!m && (!sm || m >= sm) && (!em || m <= em);
+            const rows = (window.eduRecords || []).filter(r => inR(r.month));
+            const summ = (window.monthlySummary || []).filter(x => inR(x.month));
+            const health = healthPersonalItems().filter(x => inR(x.month));
+            const blank = () => ({ edu: 0, hs: 0, sweat: 0, eye: 0, body: 0, integ: 0, claim: 0 });
+            const total = {}, person = {};
+            const cell = (obj, m) => obj[m] ||= blank();
+            const P = name => person[name] ||= {};
+            rows.forEach(r => {
+                cell(total, r.month).edu++;
+                if (r.staff) cell(P(r.staff), r.month).edu++;
+                const owner = claimOwner(r.date, r.category, r.status);
+                if (owner) { cell(total, r.month).claim++; cell(P(owner), r.month).claim++; }
+            });
+            summ.forEach(x => {
+                if (HEALTH_BUCKET_SOURCES.includes(x.source)) { const k = HEALTH_KEY[x.source]; cell(total, x.month)[k] += x.service; cell(P(x.person), x.month)[k] += x.service; }
+                else if (x.source === MONTHLY_SOURCE) {
+                    cell(total, x.month).integ += x.service; cell(total, x.month).claim += x.claim;
+                    cell(P(x.person), x.month).integ += x.service; cell(P(x.person), x.month).claim += x.claim;
+                }
+            });
+            health.forEach(x => { cell(total, x.month).hs += x.service; cell(P(x.person), x.month).hs += x.service; });
+            const months = Object.keys(total).sort();
+            const order = [...CLAIM_PEOPLE, '呂宜珊'];
+            const people = Object.keys(person).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+            return { months, total, person, people, blank };
+        }
+        const sheetFrom = (aoa, widths) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = widths.map(w => ({ wch: w })); return ws; };
+
+        window.exportAllStats = () => {
+            const sm = document.getElementById('export-all-start').value;
+            const em = document.getElementById('export-all-end').value;
+            if (sm && em && sm > em) { alert('起始月份不能晚於結束月份！'); return; }
+            const st = buildStats(sm, em);
+            const inR = m => !!m && (!sm || m >= sm) && (!em || m <= em);
+            const recs = (window.recordsState || []).filter(r => r.datetime && inR(localDate(r.datetime).slice(0, 7)));
+            if (!st.months.length && !recs.length) { alert('所選月份沒有任何資料！'); return; }
+            const allMonths = [...new Set([...st.months, ...recs.map(r => localDate(r.datetime).slice(0, 7))])].sort();
+            const rangeLabel = allMonths.length ? monthRange(allMonths) : '';
+            const head = ['月份', ...STAT_COLS.map(([, l]) => l), '合計'];
+            const wb = XLSX.utils.book_new();
+
+            // 1. 說明
+            const src = (label, items) => {
+                const ms = [...new Set(items.map(x => x.month).filter(Boolean))].sort();
+                const last = Math.max(0, ...items.map(x => x.importedAt || 0));
+                return [label, ms.length ? monthRange(ms) : '尚未匯入', last ? fmtImported(last) : (ms.length ? '（舊資料，未記錄）' : '')];
+            };
+            const bySource = s2 => (window.monthlySummary || []).filter(x => x.source === s2);
+            const hsMonths = recs.length ? [...new Set((window.recordsState || []).filter(r => r.datetime).map(r => localDate(r.datetime).slice(0, 7)))].map(month => ({ month })) : [];
+            XLSX.utils.book_append_sheet(wb, sheetFrom([
+                ['健康諮詢統計總匯出'],
+                ['匯出範圍', sm || em ? `${sm ? rocMonth(sm) : '最早'} ～ ${em ? rocMonth(em) : '最新'}` : '全部月份'],
+                ['資料涵蓋', rangeLabel || '—'],
+                ['匯出時間', fmtImported(Date.now())],
+                [],
+                ['各資料來源', '資料月份', '最後更新'],
+                src('衛教清單', window.eduRecords || []),
+                src('整合照護服務報表', bySource(MONTHLY_SOURCE)),
+                src('健康諮詢服務量（1–9 月匯入）', bySource(HEALTH_SVC_SOURCE)),
+                ['健康諮詢（系統登記）', hsMonths.length ? monthRange([...new Set(hsMonths.map(x => x.month))].sort()) : '尚無紀錄', '即時'],
+                src('催汗儀報表', bySource(SWEAT_SOURCE)),
+                src('眼底攝影報表', bySource(EYE_SOURCE)),
+                src('身體組成報表', bySource(BODY_SOURCE)),
+                [],
+                ['工作表說明'],
+                ['每月總表', '各月份所有人員合計（同「衛教師服務量」分頁的總表）'],
+                ['個人月統計', '每位人員每月各類服務量與申報量'],
+                ['衛教師服務量', '人員 × 月份的服務量（不含申報量）'],
+                ['申報量', '申報人員 × 月份的申報量'],
+                ['主管彙總', '健康諮詢、催汗儀、眼底攝影、身體組成每月合計（同「主管版」分頁）'],
+                ['登記版（115.x）', '健康諮詢每月登記版，格式同 115年健康諮詢月報表'],
+                ['紀錄明細', '健康諮詢每一筆登記紀錄'],
+                [],
+                ['數字說明', document.getElementById('exec-note')?.textContent || '']
+            ], [26, 30, 22]), '說明');
+
+            // 2. 每月總表
+            const sumOf = (list, k) => list.reduce((t, c) => t + c[k], 0);
+            const tRows = st.months.map(m => { const c = st.total[m]; return [rocMonth(m), ...STAT_COLS.map(([k]) => c[k]), statTotal(c)]; });
+            const tAll = st.months.map(m => st.total[m]);
+            if (tRows.length) tRows.push(['合計', ...STAT_COLS.map(([k]) => sumOf(tAll, k)), tAll.reduce((t, c) => t + statTotal(c), 0)]);
+            XLSX.utils.book_append_sheet(wb, sheetFrom([head, ...tRows], [12, ...STAT_COLS.map(() => 11), 10]), '每月總表');
+
+            // 3. 個人月統計
+            const pRows = [['人員', ...head]];
+            st.people.forEach(n => {
+                const ms = Object.keys(st.person[n]).sort();
+                ms.forEach(m => { const c = st.person[n][m]; pRows.push([n, rocMonth(m), ...STAT_COLS.map(([k]) => c[k]), statTotal(c)]); });
+                const cs = ms.map(m => st.person[n][m]);
+                pRows.push([`${n} 小計`, '', ...STAT_COLS.map(([k]) => sumOf(cs, k)), cs.reduce((t, c) => t + statTotal(c), 0)]);
+                pRows.push([]);
+            });
+            XLSX.utils.book_append_sheet(wb, sheetFrom(pRows, [14, 12, ...STAT_COLS.map(() => 11), 10]), '個人月統計');
+
+            // 4. 衛教師服務量（人員 × 月份，不含申報量）、5. 申報量
+            const matrix = (names, val) => {
+                const out = [['人員', ...st.months.map(rocMonth), '合計']];
+                names.forEach(n => {
+                    const vals = st.months.map(m => st.person[n]?.[m] ? val(st.person[n][m]) : 0);
+                    out.push([n, ...vals, vals.reduce((a, b) => a + b, 0)]);
+                });
+                const col = st.months.map((_, i) => out.slice(1).reduce((t, r) => t + r[i + 1], 0));
+                out.push(['合計', ...col, col.reduce((a, b) => a + b, 0)]);
+                return sheetFrom(out, [12, ...st.months.map(() => 11), 10]);
+            };
+            const service = c => c.edu + c.hs + c.sweat + c.eye + c.body + c.integ;
+            const servicePeople = st.people.filter(n => Object.values(st.person[n]).some(c => service(c) > 0));
+            XLSX.utils.book_append_sheet(wb, matrix(servicePeople, service), '衛教師服務量');
+            XLSX.utils.book_append_sheet(wb, matrix(CLAIM_PEOPLE, c => c.claim), '申報量');
+
+            // 6. 主管彙總
+            const execMonths = st.months.filter(m => EXEC_KEYS.some(([k]) => st.total[m][k] > 0));
+            const eRows = [['月份', ...EXEC_KEYS.map(([, l]) => l), '合計']];
+            execMonths.forEach(m => { const c = st.total[m]; const v = EXEC_KEYS.map(([k]) => c[k]); eRows.push([rocMonth(m), ...v, v.reduce((a, b) => a + b, 0)]); });
+            if (execMonths.length) {
+                const v = EXEC_KEYS.map(([k]) => execMonths.reduce((t, m) => t + st.total[m][k], 0));
+                const all = v.reduce((a, b) => a + b, 0);
+                eRows.push(['合計', ...v, all]);
+                eRows.push(['占比', ...v.map(x => all ? `${(x / all * 100).toFixed(1)}%` : '0%'), '100%']);
+            }
+            XLSX.utils.book_append_sheet(wb, sheetFrom(eRows, [12, 11, 11, 11, 11, 10]), '主管彙總');
+
+            // 7. 健康諮詢登記版（每月一張）與紀錄明細
+            if (recs.length) {
+                appendRegistrySheets(wb, recs);
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(recordDetailRows(recs)), '紀錄明細');
+            }
+            const fileRange = sm || em ? `${sm ? rocMonth(sm) : '最早'}至${em ? rocMonth(em) : '最新'}` : '全部';
+            XLSX.writeFile(wb, `健康諮詢統計總匯出_${fileRange}.xlsx`);
         };
 
         window.resetEduFilter = () => { document.getElementById('edu-start-date').value = ''; document.getElementById('edu-end-date').value = ''; window.renderEdu(); };
