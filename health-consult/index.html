@@ -250,7 +250,7 @@
                     <div class="flex flex-wrap gap-x-3 gap-y-4">
                     <div class="flex flex-col">
                         <input type="file" id="edu-file-input" accept=".xls,.xlsx" class="hidden" onchange="window.importEduFile(event)">
-                        <button onclick="document.getElementById('edu-file-input').click()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap w-full"><i class="fa-solid fa-upload mr-2"></i>選擇檔案並匯入</button>
+                        <button onclick="document.getElementById('edu-file-input').click()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 px-6 rounded-xl transition shadow-sm whitespace-nowrap w-full"><i class="fa-solid fa-upload mr-2"></i>匯入糖尿暨DKD衛教師衛教清單</button>
                         <p id="meta-edu" class="text-xs text-slate-500 mt-1.5 leading-5 pl-1">尚未匯入</p>
                     </div>
                     <div class="flex flex-col">
@@ -1403,7 +1403,7 @@
                 ['匯出時間', fmtImported(Date.now())],
                 [],
                 ['各資料來源', '資料月份', '最後更新'],
-                src('衛教清單', window.eduRecords || []),
+                src('糖尿暨DKD衛教師衛教清單', window.eduRecords || []),
                 src('整合照護服務報表', bySource(MONTHLY_SOURCE)),
                 src('健康諮詢服務量（1–9 月匯入）', bySource(HEALTH_SVC_SOURCE)),
                 ['健康諮詢（系統登記）', hsMonths.length ? monthRange([...new Set(hsMonths.map(x => x.month))].sort()) : '尚無紀錄', '即時'],
@@ -1500,7 +1500,7 @@
             rows.forEach(r => { const a = agg[r.staff] ||= { DM: 0, DKD: 0 }; if (r.category === 'DM' || r.category === 'DKD') a[r.category]++; });
             const list = Object.entries(agg).map(([name, a]) => ({ name, DM: a.DM, DKD: a.DKD, total: a.DM + a.DKD })).sort((x, y) => y.total - x.total);
             document.getElementById('edu-table-body').innerHTML = list.map(s => `<tr class="hover:bg-slate-50"><td class="px-4 py-3 font-medium">${s.name}</td><td class="px-4 py-3 text-right tabular-nums">${s.DM}</td><td class="px-4 py-3 text-right tabular-nums">${s.DKD}</td><td class="px-4 py-3 text-right tabular-nums font-bold text-teal-700">${s.total}</td></tr>`).join('')
-                || `<tr><td colspan="4" class="text-center py-10 text-slate-400">尚無資料，請先匯入衛教清單</td></tr>`;
+                || `<tr><td colspan="4" class="text-center py-10 text-slate-400">尚無資料，請先匯入糖尿暨DKD衛教師衛教清單</td></tr>`;
             const sum = k => list.reduce((t, s) => t + s[k], 0);
             document.getElementById('edu-table-foot').innerHTML = list.length ? `<tr><td class="px-4 py-3">合計</td><td class="px-4 py-3 text-right tabular-nums">${sum('DM')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('DKD')}</td><td class="px-4 py-3 text-right tabular-nums text-teal-700">${sum('total')}</td></tr>` : '';
             cChart('chart-edu-bar', 'bar', {
@@ -1541,7 +1541,7 @@
         window.importEduFile = async (e) => {
             const file = e.target.files[0]; if (!file) return;
             if (!eduCol) { alert('目前沒有雲端連線，無法匯入。請先確認狀態列為綠色「專屬雲端即時同步中」。'); e.target.value = ''; return; }
-            window.showLoading('衛教清單匯入中...');
+            window.showLoading('糖尿暨DKD衛教師衛教清單匯入中...');
             try {
                 const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
                 const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
@@ -1550,7 +1550,7 @@
                     const date = eduDateString(r['衛教日期']);
                     return { date, month: date.slice(0, 7), category: String(r['收案類別'] || '').trim(), status: String(r['衛教狀態'] || '').trim(), staff: String(r['衛教師姓名'] || '').trim(), importedAt };
                 }).filter(r => r.date && r.staff);
-                if (!recs.length) { alert('找不到可匯入的資料，請確認檔案是衛教清單。'); return; }
+                if (!recs.length) { alert('找不到可匯入的資料，請確認檔案是「糖尿暨DKD衛教師衛教清單」。'); return; }
                 const months = [...new Set(recs.map(r => r.month))];
                 const oldRefs = [];
                 for (let i = 0; i < months.length; i += 10) {
