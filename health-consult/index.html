@@ -541,6 +541,7 @@
     </div>
 
     <!-- 處理中遮罩 -->
+    <div id="toast" class="fixed bottom-6 right-6 z-[80] hidden bg-teal-700 text-white px-5 py-3 rounded-xl shadow-lg text-sm font-medium"><i class="fa-solid fa-circle-check mr-2"></i><span id="toast-text"></span></div>
     <div id="loading-overlay" class="fixed inset-0 bg-slate-900/40 hidden z-[70] flex items-center justify-center backdrop-blur-sm transition-opacity">
         <div class="bg-white p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-3">
             <i class="fa-solid fa-circle-notch fa-spin text-teal-500 text-4xl"></i>
@@ -574,6 +575,13 @@
             document.getElementById('loading-text').innerText = text;
             clearTimeout(loadingTimer);
             loadingTimer = setTimeout(() => window.hideLoading(), 8000); 
+        };
+        let toastTimer = null;
+        window.showToast = (text) => {
+            const el = document.getElementById('toast'); if (!el) return;
+            document.getElementById('toast-text').textContent = text;
+            el.classList.remove('hidden'); clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 2500);
         };
         window.hideLoading = () => { 
             document.getElementById('loading-overlay').classList.add('hidden'); 
@@ -686,8 +694,10 @@
                 window.saveToLocalOnly(record);
             } finally {
                 window.resetForm(); 
-                window.switchTab('list'); 
+                // 儲存後停留在目前的分頁，只在右下角提示已儲存
+                window.renderAllViews();
                 window.hideLoading(); // 確保遮罩一定會關閉
+                window.showToast(`已儲存：${deptLabel(record.dept)}・${record.reason}`);
             }
         };
 
