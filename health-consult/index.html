@@ -1756,10 +1756,12 @@
                 for (const file of files) {
                     const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
                     const all = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false });
-                    const headIdx = all.findIndex(r => r.some(c => String(c).trim() === '類別名稱'));
+                    // 標題可能有換行（例如「類別\n名稱」），比對時忽略空白與換行
+                    const isCatHead = c => String(c).replace(/\s/g, '') === '類別名稱';
+                    const headIdx = all.findIndex(r => r.some(isCatHead));
                     let mine;
                     if (headIdx >= 0) {
-                        const col = all[headIdx].findIndex(c => String(c).trim() === '類別名稱');
+                        const col = all[headIdx].findIndex(isCatHead);
                         const body = all.slice(headIdx + 1).filter(r => /^\d{4}-\d{2}-\d{2}$/.test(String(r[4]).trim()));
                         const cats = [...new Set(body.map(r => String(r[col]).trim()).filter(Boolean))];
                         // 同一份檔案混有其他類別時，只計算符合的列
