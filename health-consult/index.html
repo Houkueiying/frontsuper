@@ -306,7 +306,7 @@
                             <div class="flex items-center justify-between gap-2 mb-2">
                                 <h4 id="report-rank-title" class="text-sm font-bold text-slate-700">各人員服務量</h4>
                                 <select id="report-rank-order" onchange="window.setRankOrder(this.value)" class="px-2 py-1 border border-slate-200 rounded-lg text-xs bg-slate-50" title="對外寄送建議用固定順序">
-                                    <option value="fixed">固定人員順序</option>
+                                    <option value="fixed">到院順序</option>
                                     <option value="desc">由多到少</option>
                                 </select>
                             </div>
@@ -566,6 +566,8 @@
         window.recordsState = [];
         window.charts = {};
         const CONSULTANTS = ['侯貴孾', '潘湘樺', '呂宜珊', '陳秀莉', '陳佩宜', '王元芯'];
+        // 月報表「各人員服務量」的固定順序：依到院順序
+        const ROSTER_ORDER = ['陳秀莉', '陳佩宜', '呂宜珊', '侯貴孾', '潘湘樺', '王元芯', '范姜玉珍', '嚴佩詩'];
         window.isLocalMode = true; // 預設為 true，直到雲端連線成功才轉 false
         let currentDeleteId = null;
         let recordsCol = null;
@@ -1192,7 +1194,7 @@
             const rankOrder = (() => { try { return localStorage.getItem('rank_order') || 'fixed'; } catch { return 'fixed'; } })();
             const rankSel = document.getElementById('report-rank-order'); if (rankSel) rankSel.value = rankOrder;
             document.getElementById('report-rank-title').textContent = rankOrder === 'desc' ? '各人員服務量（由多到少）' : '各人員服務量';
-            const rosterIdx = n => { const i = CONSULTANTS.indexOf(n); return i < 0 ? CONSULTANTS.length : i; };
+            const rosterIdx = n => { const i = ROSTER_ORDER.indexOf(n); return i < 0 ? ROSTER_ORDER.length : i; };
             const rankNames = rankOrder === 'desc' ? pNames : [...pNames].sort((a, b) => rosterIdx(a) - rosterIdx(b) || total(personal[b]) - total(personal[a]));
             document.getElementById('report-rank').innerHTML = rankNames.length ? rankNames.map(n => {
                 // 區塊寬度不到最長橫條的 6% 就不顯示數字（避免重疊），滑鼠移上去仍會顯示
