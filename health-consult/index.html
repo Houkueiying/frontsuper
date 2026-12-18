@@ -303,9 +303,16 @@
                             <div class="h-64 w-full relative"><canvas id="chart-report-donut"></canvas></div>
                         </div>
                         <div class="lg:col-span-3">
-                            <h4 class="text-sm font-bold text-slate-700 mb-2">各人員服務量（由多到少）</h4>
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <h4 id="report-rank-title" class="text-sm font-bold text-slate-700">各人員服務量</h4>
+                                <select id="report-rank-order" onchange="window.setRankOrder(this.value)" class="px-2 py-1 border border-slate-200 rounded-lg text-xs bg-slate-50" title="對外寄送建議用固定順序">
+                                    <option value="fixed">固定人員順序</option>
+                                    <option value="desc">由多到少</option>
+                                </select>
+                            </div>
                             <div id="report-rank" class="space-y-3"></div>
                             <div id="report-rank-legend" class="flex flex-wrap gap-3 mt-4 text-xs text-slate-600"></div>
+                            <p class="mt-3 text-xs text-slate-500">各人員負責的項目不同，部分業務（如研習會、病友會、健促成果、行政管理等）未列入統計，服務量不代表工作表現。</p>
                         </div>
                     </div>
                     <div>
@@ -1181,7 +1188,13 @@
                 // 占比不到 3% 的小區塊不顯示數字，避免與相鄰數字重疊（滑鼠移上去仍看得到）
                 datalabels: { display: ctx => { const all = ctx.dataset.data.reduce((t, v) => t + v, 0); return all > 0 && ctx.dataset.data[ctx.dataIndex] / all >= 0.03; } } } });
             const maxTotal = Math.max(1, ...pNames.map(n => total(personal[n])));
-            document.getElementById('report-rank').innerHTML = pNames.length ? pNames.map(n => {
+            // 排列方式：預設固定人員順序（對外寄送不呈現名次），可切換成由多到少
+            const rankOrder = (() => { try { return localStorage.getItem('rank_order') || 'fixed'; } catch { return 'fixed'; } })();
+            const rankSel = document.getElementById('report-rank-order'); if (rankSel) rankSel.value = rankOrder;
+            document.getElementById('report-rank-title').textContent = rankOrder === 'desc' ? '各人員服務量（由多到少）' : '各人員服務量';
+            const rosterIdx = n => { const i = CONSULTANTS.indexOf(n); return i < 0 ? CONSULTANTS.length : i; };
+            const rankNames = rankOrder === 'desc' ? pNames : [...pNames].sort((a, b) => rosterIdx(a) - rosterIdx(b) || total(personal[b]) - total(personal[a]));
+            document.getElementById('report-rank').innerHTML = rankNames.length ? rankNames.map(n => {
                 // 區塊寬度不到最長橫條的 6% 就不顯示數字（避免重疊），滑鼠移上去仍會顯示
                 const segs = catKeys.filter(k => personal[n][k] > 0).map(k => { const w = personal[n][k] / maxTotal * 100; return `<div title="${CAT_LABELS[k]}：${personal[n][k]}" style="width:${w}%;background:${CAT_COLORS[k]}" class="h-full flex items-center justify-center overflow-hidden text-[11px] font-bold text-white tabular-nums whitespace-nowrap">${w >= 6 ? personal[n][k] : ''}</div>`; }).join('');
                 // 橫條下方再列出每一項的數字，太窄而沒標在橫條上的也看得到
@@ -1585,6 +1598,7 @@
             }
         };
 
+        window.setRankOrder = (v) => { try { localStorage.setItem('rank_order', v); } catch {} window.renderEdu(); };
         window.resetEduFilter = () => { document.getElementById('edu-start-date').value = ''; document.getElementById('edu-end-date').value = ''; document.getElementById('report-month').value = ''; window.renderEdu(); };
         // 選月份時清掉日期區間；選日期區間時把月份改回「全部月份」，避免兩個條件互相打架
         window.onEduMonth = () => { document.getElementById('edu-start-date').value = ''; document.getElementById('edu-end-date').value = ''; window.renderEdu(); };
