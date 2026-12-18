@@ -308,18 +308,14 @@
                             <div id="report-rank-legend" class="flex flex-wrap gap-3 mt-4 text-xs text-slate-600"></div>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        <div>
-                            <h4 class="text-sm font-bold text-slate-700 mb-2">個人服務量</h4>
-                            <div class="h-72 w-full relative"><canvas id="chart-report-personal"></canvas></div>
-                        </div>
+                    <div>
                         <div>
                             <h4 class="text-sm font-bold text-slate-700 mb-2">申報服務量（依歸屬規則）</h4>
                             <div class="h-72 w-full relative"><canvas id="chart-report-claim"></canvas></div>
                         </div>
                     </div>
                     <div class="mt-8 border-t border-slate-100 pt-6">
-                        <h4 class="text-sm font-bold text-slate-700 mb-2">六人服務量與申報量（服務量＋申報量）</h4>
+                        <h4 class="text-sm font-bold text-slate-700 mb-2">六人服務量與申報量（並排比較，申報量另計）</h4>
                         <div class="h-72 w-full relative"><canvas id="chart-report-total"></canvas></div>
                     </div>
                 </div>
@@ -385,7 +381,7 @@
                 </div>
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
                     <h3 class="text-base font-bold text-slate-800 mb-1 flex items-center"><i class="fa-solid fa-trophy text-teal-500 mr-2"></i>全組總量（五人合計，所有項目）</h3>
-                    <p class="text-xs text-slate-500 mb-4">衛教服務量：衛教清單所有紀錄。健康諮詢及儀器操作：健康諮詢（侯貴孾與潘湘樺）、催汗儀、眼底攝影、身體組成次數，分欄列出。整合照護：整合照護報表的服務人次（K 欄）。申報量：衛教清單中符合申報條件的紀錄（依歸屬規則），加上整合照護的初診＋複診，併入合計並以紫色區隔。</p>
+                    <p class="text-xs text-slate-500 mb-4">衛教服務量：衛教清單所有紀錄。健康諮詢及儀器操作：健康諮詢（侯貴孾與潘湘樺）、催汗儀、眼底攝影、身體組成次數，分欄列出。整合照護：整合照護報表的服務人次（K 欄）。申報量：衛教清單中符合申報條件的紀錄（依歸屬規則），加上整合照護的初診＋複診；屬於不同業務，另列最後一欄，不加入合計。</p>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm text-slate-600">
                             <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
@@ -394,8 +390,8 @@
                                     <th class="px-4 py-3 font-medium text-right whitespace-nowrap">衛教服務量</th>
                                     <th class="px-4 py-3 font-medium text-right whitespace-nowrap">健康諮詢</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">催汗儀</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">眼底攝影</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">身體組成</th>
                                     <th class="px-4 py-3 font-medium text-right whitespace-nowrap">整合照護</th>
-                                    <th class="px-4 py-3 font-medium text-right whitespace-nowrap">申報量</th>
                                     <th class="px-4 py-3 font-medium text-right whitespace-nowrap">合計</th>
+                                    <th class="px-4 py-3 font-medium text-right whitespace-nowrap">申報量（另計）</th>
                                 </tr>
                             </thead>
                             <tbody id="total-body" class="divide-y divide-slate-100"></tbody>
@@ -1173,22 +1169,6 @@
             });
             const claimOf = n => (core[n] || 0) + (dkd[n] || 0) + (integ[n] || 0);
 
-            // 個人服務量：只看服務量各來源（不含申報量，申報屬於另一種業務），依合計由多到少
-            const pMax = Math.max(1, ...pNames.map(n => total(personal[n])));
-            cChart('chart-report-personal', 'bar', {
-                labels: pNames,
-                datasets: [
-                    { label: '衛教服務量', data: pNames.map(n => personal[n].edu), backgroundColor: '#14b8a6', borderRadius: 4 },
-                    { label: '健康諮詢', data: pNames.map(n => personal[n].hs), backgroundColor: '#f59e0b', borderRadius: 4 },
-                    { label: '催汗儀', data: pNames.map(n => personal[n].sweat), backgroundColor: '#f97316', borderRadius: 4 },
-                    { label: '眼底攝影', data: pNames.map(n => personal[n].eye), backgroundColor: '#6366f1', borderRadius: 4 },
-                    { label: '身體組成', data: pNames.map(n => personal[n].body), backgroundColor: '#10b981', borderRadius: 4 },
-                    { label: '整合照護', data: pNames.map(n => personal[n].integ), backgroundColor: '#3b82f6', borderRadius: 4 }
-                ]
-            }, { indexAxis: 'y', scales: { x: { stacked: true }, y: { stacked: true } }, plugins: { legend: { position: 'bottom' },
-                // 區塊太窄（不到最長橫條的 5%）就不顯示數字，避免數字擠在一起；滑鼠移上去仍看得到
-                datalabels: { display: ctx => (ctx.dataset.data[ctx.dataIndex] || 0) / pMax >= 0.05, color: '#fff', font: { weight: 'bold', size: 11 } } } });
-
             // 服務量結構環圈圖與人員排行（分色橫條）
             const CAT_COLORS = { edu: '#14b8a6', hs: '#f59e0b', sweat: '#f97316', eye: '#6366f1', body: '#10b981', integ: '#3b82f6' };
             const CAT_LABELS = { edu: '衛教服務量', hs: '健康諮詢', sweat: '催汗儀', eye: '眼底攝影', body: '身體組成', integ: '整合照護' };
@@ -1204,11 +1184,13 @@
             document.getElementById('report-rank').innerHTML = pNames.length ? pNames.map(n => {
                 // 區塊寬度不到最長橫條的 6% 就不顯示數字（避免重疊），滑鼠移上去仍會顯示
                 const segs = catKeys.filter(k => personal[n][k] > 0).map(k => { const w = personal[n][k] / maxTotal * 100; return `<div title="${CAT_LABELS[k]}：${personal[n][k]}" style="width:${w}%;background:${CAT_COLORS[k]}" class="h-full flex items-center justify-center overflow-hidden text-[11px] font-bold text-white tabular-nums whitespace-nowrap">${w >= 6 ? personal[n][k] : ''}</div>`; }).join('');
-                return `<div class="flex items-center gap-3"><div class="w-16 text-sm font-medium text-slate-700 shrink-0">${n}</div><div class="flex-1 h-6 bg-slate-100 rounded-full overflow-hidden flex">${segs}</div><div class="w-14 text-right text-sm font-bold tabular-nums text-teal-700">${total(personal[n])}</div></div>`;
+                // 橫條下方再列出每一項的數字，太窄而沒標在橫條上的也看得到
+                const detail = catKeys.filter(k => personal[n][k] > 0).map(k => `<span class="inline-flex items-center gap-1 mr-3"><span class="w-2 h-2 rounded-sm inline-block" style="background:${CAT_COLORS[k]}"></span>${CAT_LABELS[k]} <b class="tabular-nums text-slate-700">${personal[n][k]}</b></span>`).join('');
+                return `<div><div class="flex items-center gap-3"><div class="w-16 text-sm font-medium text-slate-700 shrink-0">${n}</div><div class="flex-1 h-6 bg-slate-100 rounded-full overflow-hidden flex">${segs}</div><div class="w-14 text-right text-sm font-bold tabular-nums text-teal-700">${total(personal[n])}</div></div><div class="pl-[76px] mt-1 text-[11px] text-slate-500 leading-5">${detail}</div></div>`;
             }).join('') : '<p class="text-sm text-slate-400">尚無資料</p>';
             document.getElementById('report-rank-legend').innerHTML = catKeys.map(k => `<span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm inline-block" style="background:${CAT_COLORS[k]}"></span>${CAT_LABELS[k]}</span>`).join('');
 
-            // 六人服務量與申報量直方圖（服務量＝個人服務量合計，申報量＝核對＋DKD＋整合照護）
+            // 六人服務量與申報量並排直方圖（服務量＝個人服務量合計，申報量＝核對＋DKD＋整合照護，另計不相加）
             const six = [...CLAIM_PEOPLE, '呂宜珊'];
             cChart('chart-report-total', 'bar', {
                 labels: six,
@@ -1216,7 +1198,7 @@
                     { label: '服務量', data: six.map(p => personal[p] ? total(personal[p]) : 0), backgroundColor: '#14b8a6', borderRadius: 4 },
                     { label: '申報量', data: six.map(p => (core[p] || 0) + (dkd[p] || 0) + (integ[p] || 0)), backgroundColor: '#8b5cf6', borderRadius: 4 }
                 ]
-            }, { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }, plugins: { legend: { position: 'bottom' } } });
+            }, { scales: { y: { beginAtZero: true } }, plugins: { legend: { position: 'bottom' } } });
 
             cChart('chart-report-claim', 'bar', {
                 labels: CLAIM_PEOPLE,
@@ -1245,10 +1227,10 @@
             const sum = k => months.reduce((t, m) => t + data[m][k], 0);
             document.getElementById('total-body').innerHTML = months.map(m => {
                 const d = data[m];
-                return `<tr class="hover:bg-slate-50"><td class="px-4 py-3 font-medium whitespace-nowrap">${m}</td><td class="px-4 py-3 text-right tabular-nums">${d.edu}</td><td class="px-4 py-3 text-right tabular-nums">${d.hs}</td><td class="px-4 py-3 text-right tabular-nums">${d.sweat}</td><td class="px-4 py-3 text-right tabular-nums">${d.eye}</td><td class="px-4 py-3 text-right tabular-nums">${d.body}</td><td class="px-4 py-3 text-right tabular-nums">${d.integ}</td><td class="px-4 py-3 text-right tabular-nums text-violet-700">${d.claim}</td><td class="px-4 py-3 text-right tabular-nums font-bold text-teal-700">${d.edu + d.health + d.integ + d.claim}</td></tr>`;
+                return `<tr class="hover:bg-slate-50"><td class="px-4 py-3 font-medium whitespace-nowrap">${m}</td><td class="px-4 py-3 text-right tabular-nums">${d.edu}</td><td class="px-4 py-3 text-right tabular-nums">${d.hs}</td><td class="px-4 py-3 text-right tabular-nums">${d.sweat}</td><td class="px-4 py-3 text-right tabular-nums">${d.eye}</td><td class="px-4 py-3 text-right tabular-nums">${d.body}</td><td class="px-4 py-3 text-right tabular-nums">${d.integ}</td><td class="px-4 py-3 text-right tabular-nums font-bold text-teal-700">${d.edu + d.health + d.integ}</td><td class="px-4 py-3 text-right tabular-nums text-violet-700">${d.claim}</td></tr>`;
             }).join('') || `<tr><td colspan="9" class="text-center py-10 text-slate-400">尚無資料</td></tr>`;
-            const total = sum('edu') + sum('health') + sum('integ') + sum('claim');
-            document.getElementById('total-foot').innerHTML = months.length ? `<tr><td class="px-4 py-3">合計</td><td class="px-4 py-3 text-right tabular-nums">${sum('edu')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('hs')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('sweat')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('eye')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('body')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('integ')}</td><td class="px-4 py-3 text-right tabular-nums text-violet-700">${sum('claim')}</td><td class="px-4 py-3 text-right tabular-nums text-teal-700">${total}</td></tr>` : '';
+            const total = sum('edu') + sum('health') + sum('integ');
+            document.getElementById('total-foot').innerHTML = months.length ? `<tr><td class="px-4 py-3">合計</td><td class="px-4 py-3 text-right tabular-nums">${sum('edu')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('hs')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('sweat')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('eye')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('body')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('integ')}</td><td class="px-4 py-3 text-right tabular-nums text-teal-700">${total}</td><td class="px-4 py-3 text-right tabular-nums text-violet-700">${sum('claim')}</td></tr>` : '';
         };
 
         window.renderPersonMonth = (rows) => {
@@ -1273,14 +1255,14 @@
             });
             health.forEach(s => { data[s.month].health += s.service; data[s.month].hs += s.service; });
 
-            document.getElementById('person-head').innerHTML = `<tr><th class="px-4 py-3 font-medium whitespace-nowrap">月份</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">衛教服務量</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">健康諮詢</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">催汗儀</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">眼底攝影</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">身體組成</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">整合照護</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">申報量</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">合計</th></tr>`;
+            document.getElementById('person-head').innerHTML = `<tr><th class="px-4 py-3 font-medium whitespace-nowrap">月份</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">衛教服務量</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">健康諮詢</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">催汗儀</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">眼底攝影</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">身體組成</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">整合照護</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">合計</th><th class="px-4 py-3 font-medium text-right whitespace-nowrap">申報量（另計）</th></tr>`;
             const sum = k => months.reduce((t, m) => t + data[m][k], 0);
             document.getElementById('person-body').innerHTML = months.map(m => {
                 const d = data[m];
-                return `<tr class="hover:bg-slate-50"><td class="px-4 py-3 font-medium whitespace-nowrap">${m}</td><td class="px-4 py-3 text-right tabular-nums">${d.edu}</td><td class="px-4 py-3 text-right tabular-nums">${d.hs}</td><td class="px-4 py-3 text-right tabular-nums">${d.sweat}</td><td class="px-4 py-3 text-right tabular-nums">${d.eye}</td><td class="px-4 py-3 text-right tabular-nums">${d.body}</td><td class="px-4 py-3 text-right tabular-nums">${d.integ}</td><td class="px-4 py-3 text-right tabular-nums text-violet-700">${d.claim}</td><td class="px-4 py-3 text-right tabular-nums font-bold text-teal-700">${d.edu + d.health + d.integ + d.claim}</td></tr>`;
+                return `<tr class="hover:bg-slate-50"><td class="px-4 py-3 font-medium whitespace-nowrap">${m}</td><td class="px-4 py-3 text-right tabular-nums">${d.edu}</td><td class="px-4 py-3 text-right tabular-nums">${d.hs}</td><td class="px-4 py-3 text-right tabular-nums">${d.sweat}</td><td class="px-4 py-3 text-right tabular-nums">${d.eye}</td><td class="px-4 py-3 text-right tabular-nums">${d.body}</td><td class="px-4 py-3 text-right tabular-nums">${d.integ}</td><td class="px-4 py-3 text-right tabular-nums font-bold text-teal-700">${d.edu + d.health + d.integ}</td><td class="px-4 py-3 text-right tabular-nums text-violet-700">${d.claim}</td></tr>`;
             }).join('') || `<tr><td colspan="9" class="text-center py-10 text-slate-400">尚無資料</td></tr>`;
-            const total = sum('edu') + sum('health') + sum('integ') + sum('claim');
-            document.getElementById('person-foot').innerHTML = months.length ? `<tr><td class="px-4 py-3">合計</td><td class="px-4 py-3 text-right tabular-nums">${sum('edu')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('hs')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('sweat')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('eye')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('body')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('integ')}</td><td class="px-4 py-3 text-right tabular-nums text-violet-700">${sum('claim')}</td><td class="px-4 py-3 text-right tabular-nums text-teal-700">${total}</td></tr>` : '';
+            const total = sum('edu') + sum('health') + sum('integ');
+            document.getElementById('person-foot').innerHTML = months.length ? `<tr><td class="px-4 py-3">合計</td><td class="px-4 py-3 text-right tabular-nums">${sum('edu')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('hs')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('sweat')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('eye')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('body')}</td><td class="px-4 py-3 text-right tabular-nums">${sum('integ')}</td><td class="px-4 py-3 text-right tabular-nums text-teal-700">${total}</td><td class="px-4 py-3 text-right tabular-nums text-violet-700">${sum('claim')}</td></tr>` : '';
 
             cChart('chart-person-month', 'bar', {
                 labels: months,
@@ -1375,7 +1357,7 @@
         // =========================================================
         // 一鍵匯出全部統計（計算方式與「衛教師服務量」「主管版」畫面相同）
         // =========================================================
-        const STAT_COLS = [['edu', '衛教服務量'], ['hs', '健康諮詢'], ['sweat', '催汗儀'], ['eye', '眼底攝影'], ['body', '身體組成'], ['integ', '整合照護'], ['claim', '申報量']];
+        const STAT_COLS = [['edu', '衛教服務量'], ['hs', '健康諮詢'], ['sweat', '催汗儀'], ['eye', '眼底攝影'], ['body', '身體組成'], ['integ', '整合照護']];
         const statTotal = c => STAT_COLS.reduce((t, [k]) => t + c[k], 0);
         function buildStats(sm, em) {
             const inR = m => !!m && (!sm || m >= sm) && (!em || m <= em);
@@ -1418,7 +1400,7 @@
             if (!st.months.length && !recs.length) { alert('所選月份沒有任何資料！'); return; }
             const allMonths = [...new Set([...st.months, ...recs.map(r => localDate(r.datetime).slice(0, 7))])].sort();
             const rangeLabel = allMonths.length ? monthRange(allMonths) : '';
-            const head = ['月份', ...STAT_COLS.map(([, l]) => l), '合計'];
+            const head = ['月份', ...STAT_COLS.map(([, l]) => l), '合計', '申報量（另計）'];
             const wb = XLSX.utils.book_new();
 
             // 1. 說明
@@ -1459,21 +1441,21 @@
 
             // 2. 每月總表
             const sumOf = (list, k) => list.reduce((t, c) => t + c[k], 0);
-            const tRows = st.months.map(m => { const c = st.total[m]; return [rocMonth(m), ...STAT_COLS.map(([k]) => c[k]), statTotal(c)]; });
+            const tRows = st.months.map(m => { const c = st.total[m]; return [rocMonth(m), ...STAT_COLS.map(([k]) => c[k]), statTotal(c), c.claim]; });
             const tAll = st.months.map(m => st.total[m]);
-            if (tRows.length) tRows.push(['合計', ...STAT_COLS.map(([k]) => sumOf(tAll, k)), tAll.reduce((t, c) => t + statTotal(c), 0)]);
-            XLSX.utils.book_append_sheet(wb, sheetFrom([head, ...tRows], [12, ...STAT_COLS.map(() => 11), 10]), '每月總表');
+            if (tRows.length) tRows.push(['合計', ...STAT_COLS.map(([k]) => sumOf(tAll, k)), tAll.reduce((t, c) => t + statTotal(c), 0), sumOf(tAll, 'claim')]);
+            XLSX.utils.book_append_sheet(wb, sheetFrom([head, ...tRows], [12, ...STAT_COLS.map(() => 11), 10, 14]), '每月總表');
 
             // 3. 個人月統計
             const pRows = [['人員', ...head]];
             st.people.forEach(n => {
                 const ms = Object.keys(st.person[n]).sort();
-                ms.forEach(m => { const c = st.person[n][m]; pRows.push([n, rocMonth(m), ...STAT_COLS.map(([k]) => c[k]), statTotal(c)]); });
+                ms.forEach(m => { const c = st.person[n][m]; pRows.push([n, rocMonth(m), ...STAT_COLS.map(([k]) => c[k]), statTotal(c), c.claim]); });
                 const cs = ms.map(m => st.person[n][m]);
-                pRows.push([`${n} 小計`, '', ...STAT_COLS.map(([k]) => sumOf(cs, k)), cs.reduce((t, c) => t + statTotal(c), 0)]);
+                pRows.push([`${n} 小計`, '', ...STAT_COLS.map(([k]) => sumOf(cs, k)), cs.reduce((t, c) => t + statTotal(c), 0), sumOf(cs, 'claim')]);
                 pRows.push([]);
             });
-            XLSX.utils.book_append_sheet(wb, sheetFrom(pRows, [14, 12, ...STAT_COLS.map(() => 11), 10]), '個人月統計');
+            XLSX.utils.book_append_sheet(wb, sheetFrom(pRows, [14, 12, ...STAT_COLS.map(() => 11), 10, 14]), '個人月統計');
 
             // 4. 衛教師服務量（人員 × 月份，不含申報量）、5. 申報量
             const matrix = (names, val) => {
