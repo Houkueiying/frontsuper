@@ -1575,15 +1575,7 @@
 
                 window.showLoading('整份統計檔匯入中...');
                 await commitBatches(newRecs, (b, rec) => b.set(doc(recordsCol), rec));
-                if (eduRows.length) {
-                    const oldRefs = [];
-                    for (let i = 0; i < eduMonths.length; i += 10) {
-                        const snap = await getDocs(query(eduCol, where('month', 'in', eduMonths.slice(i, i + 10))));
-                        snap.forEach(d => oldRefs.push(d.ref));
-                    }
-                    await commitBatches(oldRefs, (b, ref) => b.delete(ref));
-                    await commitBatches(eduRows, (b, rec) => b.set(doc(eduCol), rec));
-                }
+                if (eduRows.length) await writeEduMonths(eduRows);
                 if (sumRows.length) {
                     const oldRefs = [];
                     const snap = await getDocs(monthlyCol);
@@ -1675,6 +1667,37 @@
             show('meta-body', bySource(BODY_SOURCE));
         };
 
+        // 衛教清單彙總：同一月份的紀錄依「日期、類別、狀態、衛教師」合併計數，存成一份文件（一年 12 份），
+        // 讀取時再展開回逐筆，所有統計結果不變，但每次只需讀十幾筆，大幅節省雲端讀取額度
+        function packEduMonth(month, recs) {
+            const counts = new Map();
+            recs.forEach(r => { const k = JSON.stringify([r.date, r.category, r.status, r.staff, r.importedAt || 0]); counts.set(k, (counts.get(k) || 0) + 1); });
+            const rows = [...counts].map(([k, n]) => [...JSON.parse(k), n]);
+            return { month, rows: JSON.stringify(rows), total: recs.length, importedAt: Math.max(0, ...recs.map(r => r.importedAt || 0)) };
+        }
+        function unpackEduMonths(docs) {
+            const out = [];
+            docs.forEach(d => {
+                let rows = [];
+                try { rows = JSON.parse(d.rows || '[]'); } catch {}
+                rows.forEach(([date, category, status, staff, importedAt, n]) => {
+                    const rec = { date, month: String(date).slice(0, 7), category, status, staff, ...(importedAt ? { importedAt } : {}) };
+                    for (let i = 0; i < n; i++) out.push(rec);
+                });
+            });
+            return out;
+        }
+        // 依月份寫入：檔案內有的月份整份取代，其他月份不動
+        async function writeEduMonths(recs) {
+            const byMonth = {};
+            recs.forEach(r => (byMonth[r.month] ||= []).push(r));
+            const months = Object.keys(byMonth).sort();
+            const batch = writeBatch(db);
+            months.forEach(m => batch.set(doc(eduCol, m), packEduMonth(m, byMonth[m])));
+            await batch.commit();
+            return months;
+        }
+
         window.importEduFile = async (e) => {
             const file = e.target.files[0]; if (!file) return;
             if (!eduCol) { alert('目前沒有雲端連線，無法匯入。請先確認狀態列為綠色「專屬雲端即時同步中」。'); e.target.value = ''; return; }
@@ -1688,21 +1711,7 @@
                     return { date, month: date.slice(0, 7), category: String(r['收案類別'] || '').trim(), status: String(r['衛教狀態'] || '').trim(), staff: String(r['衛教師姓名'] || '').trim(), importedAt };
                 }).filter(r => r.date && r.staff);
                 if (!recs.length) { alert('找不到可匯入的資料，請確認檔案是「糖尿暨DKD衛教師衛教清單」。'); return; }
-                const months = [...new Set(recs.map(r => r.month))];
-                const oldRefs = [];
-                for (let i = 0; i < months.length; i += 10) {
-                    const snap = await getDocs(query(eduCol, where('month', 'in', months.slice(i, i + 10))));
-                    snap.forEach(d => oldRefs.push(d.ref));
-                }
-                const commit = async (items, op) => {
-                    for (let i = 0; i < items.length; i += 500) {
-                        const batch = writeBatch(db);
-                        items.slice(i, i + 500).forEach(x => op(batch, x));
-                        await batch.commit();
-                    }
-                };
-                await commit(oldRefs, (b, ref) => b.delete(ref));
-                await commit(recs, (b, rec) => b.set(doc(eduCol), rec));
+                const months = await writeEduMonths(recs);
                 alert(`已匯入 ${recs.length} 筆（${months.join('、')}），同月份舊資料已取代。`);
             } catch (err) {
                 alert('匯入失敗：' + err.message);
@@ -2020,7 +2029,7 @@
                     onSnapshot(col, (snapshot) => { set(snapshot.docs.map(d => d.data())); window.renderEdu(); if (first) { first = false; resolve(); } },
                         (error) => { console.warn('報表資料讀取失敗', error); if (error.code === 'resource-exhausted') alert('今日雲端讀取額度已用完，報表資料暫時無法載入（約台灣時間下午 4 點恢復）。'); resolve(); });
                 });
-                reportsReady = Promise.all([watch(monthlyCol, v => { window.monthlySummary = v; }), watch(eduCol, v => { window.eduRecords = v; })]);
+                reportsReady = Promise.all([watch(monthlyCol, v => { window.monthlySummary = v; }), watch(eduCol, v => { window.eduRecords = unpackEduMonths(v); })]);
             }
             return reportsReady;
         };
@@ -2047,7 +2056,7 @@
                 try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
                 catch (err) { console.warn('無法啟用本機快取，改用一般模式', err); db = getFirestore(app); }
                 recordsCol = collection(db, 'health_records');
-                eduCol = collection(db, 'education_records');
+                eduCol = collection(db, 'education_months'); // 衛教清單每月一份彙總（原 education_records 每筆一份，保留不再讀取）
                 monthlyCol = collection(db, 'monthly_summary');
                 // 平常只讀近兩個月的登記紀錄；全部歷史、衛教清單與各報表等需要時才讀（見 ensureFullHistory / ensureReports）
                 listenRecords(false);
