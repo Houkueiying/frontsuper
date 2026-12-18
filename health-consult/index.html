@@ -245,7 +245,7 @@
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
                     <div class="flex items-center gap-2 mb-4">
                         <h3 class="font-bold text-slate-800 flex items-center"><i class="fa-solid fa-file-arrow-up text-teal-500 mr-2"></i>匯入資料</h3>
-                        <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-500 text-xs font-bold flex items-center justify-center cursor-help" title="衛教清單：選擇「糖尿暨DKD衛教師衛教清單」Excel。系統只保留日期、收案類別、衛教狀態與衛教師姓名；同月份的舊資料會被新檔案取代。&#10;整合照護、健康諮詢：各自依來源取代舊資料。催汗儀、眼底攝影、身體組成：依「類別名稱」確認報表種類，只取代檔案內有的月份，其他月份保留。">?</span>
+                        <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-500 text-xs font-bold flex items-center justify-center cursor-help" title="衛教清單：選擇「糖尿暨DKD衛教師衛教清單」Excel。系統只保留日期、收案類別、衛教狀態與衛教師姓名；同月份的舊資料會被新檔案取代。&#10;整合照護：依來源取代舊資料。健康諮詢：只取代檔案內有的月份。催汗儀、眼底攝影、身體組成：依「類別名稱」確認報表種類，只取代檔案內有的月份，其他月份保留。">?</span>
                     </div>
                     <div class="flex flex-wrap gap-x-3 gap-y-4">
                     <div class="flex flex-col">
@@ -1653,10 +1653,7 @@
             if (hsEl) hsEl.innerHTML = (hsMonths.length
                 ? `歷史資料：<b class="text-slate-700">${monthRange(hsMonths)}</b>（系統上線前）<br>匯入時間：${hsLast ? fmtImported(hsLast) : '（舊資料，未記錄）'}`
                 : '歷史資料：尚未匯入（系統上線前）')
-                + `<br><span class="text-emerald-700 font-medium"><i class="fa-solid fa-circle-check mr-1"></i>${hy - 1911}/${hm}/${hd} 起由系統登記自動同步，免再匯入</span>`
-                // 上線當月 1 日到上線前一天還沒匯入時，提醒待補
-                + (hd > 1 && !hsMonths.includes(HEALTH_START.slice(0, 7))
-                    ? `<br><span class="text-orange-600 font-medium"><i class="fa-solid fa-triangle-exclamation mr-1"></i>待補：${hy - 1911}/${hm}/1～${hm}/${hd - 1}（舊 Excel 整理好後再匯入一次）</span>` : '');
+                + `<br><span class="text-emerald-700 font-medium"><i class="fa-solid fa-circle-check mr-1"></i>${hy - 1911}/${hm}/${hd} 起由系統登記自動同步，免再匯入</span>`;
             show('meta-sweat', bySource(SWEAT_SOURCE));
             show('meta-eye', bySource(EYE_SOURCE));
             show('meta-body', bySource(BODY_SOURCE));
@@ -1872,8 +1869,10 @@
                     recs.push({ person: '潘湘樺', month, service: r[2] - half, claim: 0, source: HEALTH_SVC_SOURCE, importedAt: Date.now() });
                 });
                 if (!recs.length) { alert('找不到可匯入的健康諮詢月份資料。'); return; }
+                // 只取代檔案內有的月份，其他月份（例如另外補登的 10 月）保留
+                const hsMonths = new Set(recs.map(x => x.month));
                 const oldSnap = await getDocs(query(monthlyCol, where('source', '==', HEALTH_SVC_SOURCE)));
-                const oldRefs = []; oldSnap.forEach(d => oldRefs.push(d.ref));
+                const oldRefs = []; oldSnap.forEach(d => { if (hsMonths.has(d.data().month)) oldRefs.push(d.ref); });
                 const commit = async (items, op) => {
                     for (let i = 0; i < items.length; i += 500) {
                         const batch = writeBatch(db);
